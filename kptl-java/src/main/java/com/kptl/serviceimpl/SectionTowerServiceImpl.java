@@ -1,0 +1,131 @@
+package com.kptl.serviceimpl;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.kptl.entity.SectionMaster;
+import com.kptl.entity.SectionTower;
+import com.kptl.entity.TowerMaster;
+import com.kptl.exception.BadRequestException;
+import com.kptl.exception.DuplicateResourceException;
+import com.kptl.exception.ResourceNotFoundException;
+import com.kptl.repository.SectionMasterRepository;
+import com.kptl.repository.SectionTowerRepository;
+import com.kptl.repository.TowerMasterRepository;
+import com.kptl.request.dto.AddSectionTowersDto;
+import com.kptl.request.dto.AddSectionTowersDto.SectionTowerItemDto;
+import com.kptl.response.dto.ApiResponseDto;
+import com.kptl.service.SectionTowerService;
+
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Service
+@Slf4j
+@RequiredArgsConstructor
+public class SectionTowerServiceImpl implements SectionTowerService {
+
+	private final SectionMasterRepository sectionMasterRepository;
+
+	private final TowerMasterRepository towerMasterRepository;
+
+	private final SectionTowerRepository sectionTowerRepository;
+
+	@Override
+	@Transactional
+	public ResponseEntity<ApiResponseDto> addSectionTowers(
+			HttpServletRequest request,
+			AddSectionTowersDto addSectionTowersDto) {
+
+		if (addSectionTowersDto.getTowers() == null || addSectionTowersDto.getTowers().isEmpty()) {
+			throw new BadRequestException("Towers list cannot be empty");
+		}
+
+		SectionMaster sectionMaster = sectionMasterRepository.findById(addSectionTowersDto.getSectionId())
+				.orElseThrow(() -> new ResourceNotFoundException("Section not found"));
+
+		List<TowerMaster> towersToSave = new ArrayList<>();
+		List<SectionTower> sectionTowers = new ArrayList<>();
+		int nextSeq = 1;
+
+		for (SectionTowerItemDto item : addSectionTowersDto.getTowers()) {
+			TowerMaster towerMaster = new TowerMaster();
+			towerMaster.setProjectMaster(sectionMaster.getProjectMaster());
+			towerMaster.setTowerNumber(item.getTowerNumber());
+			towerMaster.setTowerName(item.getTowerName());
+			towerMaster.setTowerType(item.getTowerType());
+			towerMaster.setTowerCategory(item.getTowerCategory());
+			towerMaster.setIsAnglePoint(Boolean.TRUE.equals(item.getIsAnglePoint()));
+			towerMaster.setAnglePointNumber(item.getAnglePointNumber());
+			towerMaster.setDeviationAngle(item.getDeviationAngle());
+			towerMaster.setRouteSequence(item.getRouteSequence());
+			towerMaster.setLatitude(item.getLatitude());
+			towerMaster.setLongitude(item.getLongitude());
+			towerMaster.setElevationM(item.getElevationM());
+			towerMaster.setChainageKm(item.getChainageKm());
+			towerMaster.setTowerHeightM(item.getTowerHeightM());
+			towerMaster.setFoundationType(item.getFoundationType());
+			towerMaster.setVillage(item.getVillage());
+			towerMaster.setDistrict(item.getDistrict());
+			towerMaster.setAccessStatus(item.getAccessStatus());
+			towerMaster.setRowClearanceStatus(item.getRowClearanceStatus());
+			towerMaster.setMaterialAvailability(item.getMaterialAvailability());
+			towerMaster.setRemarks(item.getRemarks());
+			towersToSave.add(towerMaster);
+
+			SectionTower sectionTower = new SectionTower();
+			sectionTower.setSectionMaster(sectionMaster);
+			sectionTower.setTowerMaster(towerMaster);
+			sectionTower.setSequenceNumber(item.getSequenceNumber() != null ? item.getSequenceNumber() : nextSeq);
+			sectionTower.setIsStartAp(Boolean.TRUE.equals(item.getIsStartAp()));
+			sectionTower.setIsEndAp(Boolean.TRUE.equals(item.getIsEndAp()));
+
+			sectionTowers.add(sectionTower);
+			nextSeq++;
+		}
+
+		towerMasterRepository.saveAll(towersToSave);
+
+		boolean sectionUpdated = false;
+
+		if (sectionMaster.getFromApId() == null) {
+			SectionTower startTower = sectionTowers.stream()
+					.filter(st -> Boolean.TRUE.equals(st.getIsStartAp()))
+					.findFirst()
+					.orElse(sectionTowers.get(0));
+			startTower.setIsStartAp(true);
+			sectionMaster.setFromApId(startTower.getTowerMaster().getTowerId());
+			sectionUpdated = true;
+		}
+
+		if (sectionMaster.getToApId() == null) {
+			SectionTower endTower = sectionTowers.stream()
+					.filter(st -> Boolean.TRUE.equals(st.getIsEndAp()))
+					.findFirst()
+					.orElse(sectionTowers.get(sectionTowers.size() - 1));
+			endTower.setIsEndAp(true);
+			sectionMaster.setToApId(endTower.getTowerMaster().getTowerId());
+			sectionUpdated = true;
+		}
+
+		if (sectionUpdated) {
+			sectionMasterRepository.save(sectionMaster);
+		}
+
+		sectionTowerRepository.saveAll(sectionTowers);
+
+		ApiResponseDto response = ApiResponseDto.builder()
+				.success(true)
+				.message("Section towers added successfully")
+				.build();
+
+		return ResponseEntity.status(HttpStatus.CREATED).body(response);
+	}
+
+}
