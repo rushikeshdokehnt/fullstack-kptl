@@ -32,8 +32,8 @@ public class ActivityBlocker extends Auditable {
     @Column(nullable = false)
     private String blockerType;
 
-    @Column(nullable = false)
-    private String status = "OPEN";
+    @Column(nullable = false) 
+    private String status = "OPEN"; 
 
     @Column(nullable = false)
     private LocalDate reportedDate;
