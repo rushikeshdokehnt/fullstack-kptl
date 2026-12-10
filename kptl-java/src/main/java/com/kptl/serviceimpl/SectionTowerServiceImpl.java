@@ -3,6 +3,14 @@ package com.kptl.serviceimpl;
 import java.util.ArrayList;
 import java.util.List;
 
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -19,7 +27,10 @@ import com.kptl.repository.SectionTowerRepository;
 import com.kptl.repository.TowerMasterRepository;
 import com.kptl.request.dto.AddSectionTowersDto;
 import com.kptl.request.dto.AddSectionTowersDto.SectionTowerItemDto;
+import com.kptl.mapper.TowerMapper;
 import com.kptl.response.dto.ApiResponseDto;
+import com.kptl.response.dto.PagedResponseDto;
+import com.kptl.response.dto.SectionTowerResponseDto;
 import com.kptl.service.SectionTowerService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,6 +47,7 @@ public class SectionTowerServiceImpl implements SectionTowerService {
 	private final TowerMasterRepository towerMasterRepository;
 
 	private final SectionTowerRepository sectionTowerRepository;
+	private final TowerMapper towerMapper;
 
 	@Override
 	@Transactional
@@ -126,6 +138,33 @@ public class SectionTowerServiceImpl implements SectionTowerService {
 				.build();
 
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
+	}
+
+	@Override
+	public ResponseEntity<ApiResponseDto> getSectionTowers(UUID sectionId, int page, int size) {
+		Pageable pageable = PageRequest.of(page, size, Sort.by("sequenceNumber").ascending());
+		Page<SectionTower> towerPage = (sectionId != null)
+				? sectionTowerRepository.findBySectionMasterSectionId(sectionId, pageable)
+				: sectionTowerRepository.findAll(pageable);
+
+		List<SectionTowerResponseDto> content = towerPage.getContent().stream()
+				.map(towerMapper::toSectionTowerResponseDto)
+				.collect(Collectors.toList());
+
+		PagedResponseDto<SectionTowerResponseDto> pagedResponse = PagedResponseDto.<SectionTowerResponseDto>builder()
+				.content(content)
+				.page(towerPage.getNumber())
+				.size(towerPage.getSize())
+				.totalElements(towerPage.getTotalElements())
+				.totalPages(towerPage.getTotalPages())
+				.last(towerPage.isLast())
+				.build();
+
+		return ResponseEntity.ok(ApiResponseDto.builder()
+				.success(true)
+				.message("Section towers fetched successfully")
+				.data(pagedResponse)
+				.build());
 	}
 
 }

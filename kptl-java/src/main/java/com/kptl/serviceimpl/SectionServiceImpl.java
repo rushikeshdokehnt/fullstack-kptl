@@ -3,6 +3,14 @@ package com.kptl.serviceimpl;
 import java.util.ArrayList;
 import java.util.List;
 
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -16,6 +24,9 @@ import com.kptl.repository.ProjectMasterRepository;
 import com.kptl.repository.SectionMasterRepository;
 import com.kptl.request.dto.AddSectionDto;
 import com.kptl.response.dto.ApiResponseDto;
+import com.kptl.response.dto.PagedResponseDto;
+import com.kptl.response.dto.SectionDropdownDto;
+import com.kptl.response.dto.SectionResponseDto;
 import com.kptl.service.SectionService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -66,6 +77,50 @@ public class SectionServiceImpl implements SectionService {
 				.build();
 
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
+	}
+
+	@Override
+	public ResponseEntity<ApiResponseDto> getSections(UUID projectId, int page, int size) {
+		Pageable pageable = PageRequest.of(page, size, Sort.by("sectionNumber").ascending());
+		Page<SectionMaster> sectionPage = (projectId != null)
+				? sectionMasterRepository.findByProjectMasterProjectId(projectId, pageable)
+				: sectionMasterRepository.findAll(pageable);
+
+		List<SectionResponseDto> content = sectionPage.getContent().stream()
+				.map(sectionMapper::toSectionResponseDto)
+				.collect(Collectors.toList());
+
+		PagedResponseDto<SectionResponseDto> pagedResponse = PagedResponseDto.<SectionResponseDto>builder()
+				.content(content)
+				.page(sectionPage.getNumber())
+				.size(sectionPage.getSize())
+				.totalElements(sectionPage.getTotalElements())
+				.totalPages(sectionPage.getTotalPages())
+				.last(sectionPage.isLast())
+				.build();
+
+		return ResponseEntity.ok(ApiResponseDto.builder()
+				.success(true)
+				.message("Sections fetched successfully")
+				.data(pagedResponse)
+				.build());
+	}
+
+	@Override
+	public ResponseEntity<ApiResponseDto> getSectionDropdown(UUID projectId) {
+		List<SectionMaster> sections = (projectId != null)
+				? sectionMasterRepository.findByProjectMasterProjectIdOrderBySectionNumberAsc(projectId)
+				: sectionMasterRepository.findAllByOrderBySectionNumberAsc();
+
+		List<SectionDropdownDto> dropdown = sections.stream()
+				.map(sectionMapper::toSectionDropdownDto)
+				.collect(Collectors.toList());
+
+		return ResponseEntity.ok(ApiResponseDto.builder()
+				.success(true)
+				.message("Section dropdown fetched successfully")
+				.data(dropdown)
+				.build());
 	}
 
 }

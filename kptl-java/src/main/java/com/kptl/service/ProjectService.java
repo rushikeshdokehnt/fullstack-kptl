@@ -11,4 +11,8 @@ public interface ProjectService {
 
 	ResponseEntity<ApiResponseDto> addProject(HttpServletRequest request, AddProjectDto addProjectDto);
 
+	ResponseEntity<ApiResponseDto> getProjects(int page, int size);
+
+	ResponseEntity<ApiResponseDto> getProjectDropdown();
+
 }

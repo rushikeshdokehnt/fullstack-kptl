@@ -1,5 +1,7 @@
 package com.kptl.service;
 
+import java.util.UUID;
+
 import org.springframework.http.ResponseEntity;
 
 import com.kptl.request.dto.AddSectionTowersDto;
@@ -10,5 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 public interface SectionTowerService {
 
 	ResponseEntity<ApiResponseDto> addSectionTowers(HttpServletRequest request, AddSectionTowersDto addSectionTowersDto);
+
+	ResponseEntity<ApiResponseDto> getSectionTowers(UUID sectionId, int page, int size);
 
 }

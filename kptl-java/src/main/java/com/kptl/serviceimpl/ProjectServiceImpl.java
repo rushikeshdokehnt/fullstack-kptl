@@ -1,5 +1,12 @@
 package com.kptl.serviceimpl;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -10,6 +17,9 @@ import com.kptl.mapper.ProjectMapper;
 import com.kptl.repository.ProjectMasterRepository;
 import com.kptl.request.dto.AddProjectDto;
 import com.kptl.response.dto.ApiResponseDto;
+import com.kptl.response.dto.PagedResponseDto;
+import com.kptl.response.dto.ProjectDropdownDto;
+import com.kptl.response.dto.ProjectResponseDto;
 import com.kptl.service.ProjectService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -50,6 +60,44 @@ public class ProjectServiceImpl implements ProjectService {
 
 	    return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}
-	
+
+	@Override
+	public ResponseEntity<ApiResponseDto> getProjects(int page, int size) {
+		Pageable pageable = PageRequest.of(page, size, Sort.by("createdDate").descending());
+		Page<ProjectMaster> projectPage = projectMasterRepository.findAll(pageable);
+
+		List<ProjectResponseDto> projectResponseDto = projectPage.getContent().stream()
+				.map(projectMapper::toProjectResponseDto)
+				.collect(Collectors.toList());
+
+		PagedResponseDto<ProjectResponseDto> pagedResponse = PagedResponseDto.<ProjectResponseDto>builder()
+				.content(projectResponseDto)
+				.page(projectPage.getNumber())
+				.size(projectPage.getSize())
+				.totalElements(projectPage.getTotalElements())
+				.totalPages(projectPage.getTotalPages())
+				.last(projectPage.isLast())
+				.build();
+
+		return ResponseEntity.ok(ApiResponseDto.builder()
+				.success(true)
+				.message("Projects fetched successfully")
+				.data(pagedResponse)
+				.build());
+	}
+
+	@Override
+	public ResponseEntity<ApiResponseDto> getProjectDropdown() {
+		List<ProjectDropdownDto> dropdown = projectMasterRepository.findAll(Sort.by("projectName").ascending())
+				.stream()
+				.map(projectMapper::toProjectDropdownDto)
+				.collect(Collectors.toList());
+
+		return ResponseEntity.ok(ApiResponseDto.builder()
+				.success(true)
+				.message("Project dropdown fetched successfully")
+				.data(dropdown)
+				.build());
+	}
 
 }

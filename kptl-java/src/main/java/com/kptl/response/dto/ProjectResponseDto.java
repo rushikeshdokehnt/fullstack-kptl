@@ -1,0 +1,26 @@
+package com.kptl.response.dto;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+public class ProjectResponseDto {
+
+	private UUID projectId;
+	private String projectName;
+	private String projectCode;
+	private String clientName;
+	private String projectManagerName;
+	private Integer voltageLevel;
+	private BigDecimal lengthInKm;
+	private String state;
+	private String district;
+	private Instant startDate;
+	private Instant targetCompletionDate;
+	private String projectStatus;
+}
