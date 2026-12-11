@@ -1,0 +1,191 @@
+.rbac-layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+}
+
+.rbac-search {
+  margin-bottom: 12px;
+}
+
+.rbac-roles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.rbac-role-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.rbac-role-item:hover {
+  background-color: var(--bg-subtle);
+}
+
+.rbac-role-item--active {
+  background-color: var(--color-primary-soft);
+  border-color: var(--color-primary);
+}
+
+.rbac-role-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rbac-role-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.rbac-role-item--active .rbac-role-name {
+  color: var(--color-primary);
+}
+
+.rbac-role-count {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.rbac-status-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+  flex-shrink: 0;
+}
+
+.rbac-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.rbac-usecase-section {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.rbac-usecase-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.rbac-usecase-heading {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.rbac-usecase-search {
+  width: 240px;
+}
+
+.rbac-usecase-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.rbac-th-center,
+.rbac-td-center {
+  text-align: center !important;
+}
+
+.rbac-checkbox {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.rbac-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 14px;
+  margin-top: 12px;
+  border-top: 1px solid var(--border-color);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.rbac-summary-count {
+  color: var(--color-primary);
+}
+
+.rbac-summary-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rbac-perm-pill {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.rbac-empty {
+  font-size: 13px;
+  color: var(--text-muted);
+  padding: 12px 0;
+}
+
+@media (max-width: 1024px) {
+  .rbac-layout {
+    grid-template-columns: 240px 1fr;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 768px) {
+  .rbac-layout {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .rbac-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .rbac-usecase-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rbac-usecase-search {
+    width: 100%;
+  }
+}

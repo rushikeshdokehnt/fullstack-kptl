@@ -1,12 +1,20 @@
 import { useState } from "react";
 import { MainLayout } from "./components/layout/MainLayout";
 import { PermissionGate } from "./components/common/PermissionGate/PermissionGate";
-import { ProjectManagePage } from "./features/projects/components/ProjectManagePage";
-import { SectionManagePage } from "./features/sections/components/SectionManagePage";
-import { TowerManagePage } from "./features/towers/components/TowerManagePage";
+import { useAuth } from "./context/AuthContext";
+import { LoginPage } from "./features/auth/pages/LoginPage";
+import { ProjectManagePage } from "./features/projects/pages/ProjectManagePage";
+import { RoleManagementPage } from "./features/roles/pages/RoleManagementPage";
+import { SectionManagePage } from "./features/sections/pages/SectionManagePage";
+import { TowerManagePage } from "./features/towers/pages/TowerManagePage";
 
 export function App() {
+  const { isAuthenticated } = useAuth();
   const [activePage, setActivePage] = useState("project-manage");
+
+  if (!isAuthenticated) {
+    return <LoginPage />;
+  }
 
   const renderPage = () => {
     switch (activePage) {
@@ -20,6 +28,12 @@ export function App() {
         return (
           <PermissionGate permission="TOWER_MANAGE">
             <TowerManagePage />
+          </PermissionGate>
+        );
+      case "role-manage":
+        return (
+          <PermissionGate permission="ROLE_MANAGE">
+            <RoleManagementPage />
           </PermissionGate>
         );
       case "project-manage":

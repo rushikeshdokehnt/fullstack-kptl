@@ -19,9 +19,7 @@
   min-height: 0;
   overflow: hidden;
   padding: 20px 24px;
-  max-width: 1360px;
   width: 100%;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
 }
@@ -43,12 +41,32 @@
   margin-top: 4px;
 }
 
+@media (max-width: 1024px) {
+  :root {
+    --sidebar-width: 220px;
+  }
+
+  .app-shell__content {
+    padding: 16px 18px;
+  }
+}
+
 @media (max-width: 768px) {
+  .app-shell,
   .app-shell__main {
+    height: 100dvh;
     margin-left: 0;
   }
 
   .app-shell__content {
-    padding: 16px;
+    padding: 12px 14px;
+  }
+
+  .page-header {
+    margin-bottom: 10px;
+  }
+
+  .page-header__title {
+    font-size: 18px;
   }
 }

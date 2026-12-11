@@ -1,4 +1,7 @@
 export const ENDPOINTS = {
+  AUTH: {
+    LOGIN: "/auth/login",
+  },
   PROJECTS: {
     ADD: "/add-project",
     LIST: "/projects",
@@ -12,5 +15,11 @@ export const ENDPOINTS = {
   TOWERS: {
     ADD_SECTION_TOWERS: "/add-section-towers",
     LIST: "/section-towers",
+  },
+  RBAC: {
+    ROLE_LIST: "/rbac/role-list",
+    LIST: "/rbac/role-usecase",
+    ADD: "/rbac/add-role-usecase",
+    UPDATE: "/rbac/update-role-usecase",
   },
 };

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Card } from "../../../components/common/Card/Card";
 import { Button } from "../../../components/common/Button/Button";
 import { Modal } from "../../../components/common/Modal/Modal";
+import { StatusModal } from "../../../components/common/StatusModal/StatusModal";
 import { Pagination } from "../../../components/common/Pagination/Pagination";
 import { useProjectDropdown } from "../../projects/hooks/useProjects";
 import { useAddSection, useSections } from "../hooks/useSections";
@@ -204,11 +205,16 @@ export function SectionManagePage() {
         </form>
       </Modal>
 
-      {isSuccess && !showForm && (
-        <div className="alert-banner alert-banner--success">
-          Section created successfully.
-        </div>
-      )}
+      <StatusModal
+        isOpen={isSuccess || isError}
+        type={isError ? "error" : "success"}
+        message={
+          isError
+            ? error?.message || "Failed to create section."
+            : "Section created successfully."
+        }
+        onClose={reset}
+      />
 
       <Card
         title="Sections"

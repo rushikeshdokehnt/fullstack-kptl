@@ -116,7 +116,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background-color: var(--sidebar-bg);
+  background-color: var(--color-primary);
   color: #ffffff;
   font-size: 12px;
   font-weight: 600;

@@ -1,26 +1,56 @@
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { tokenStorage } from "../api/apiClient";
 
 const AuthContext = createContext(null);
 
-const DEFAULT_USER = {
-  name: "A. Mehta",
-  role: "Project Lead",
-  initials: "AM",
-  // Future: populated from backend RBAC endpoint
-  permissions: ["PROJECT_MANAGE", "SECTION_MANAGE", "TOWER_MANAGE"],
-};
+const USER_KEY = "kptl_user_name";
 
 export function AuthProvider({ children }) {
-  const value = useMemo(
-    () => ({
-      user: DEFAULT_USER,
+  const [token, setToken] = useState(() => tokenStorage.get());
+  const [userName, setUserName] = useState(() => localStorage.getItem(USER_KEY) || "User");
+
+  const login = useCallback(({ token: newToken, firstName }) => {
+    tokenStorage.set(newToken);
+    setToken(newToken);
+    if (firstName) {
+      localStorage.setItem(USER_KEY, firstName);
+      setUserName(firstName);
+    }
+  }, []);
+
+  const logout = useCallback(() => {
+    tokenStorage.clear();
+    localStorage.removeItem(USER_KEY);
+    setToken(null);
+    setUserName("User");
+  }, []);
+
+  const value = useMemo(() => {
+    const initials = userName
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join("") || "U";
+
+    return {
+      isAuthenticated: Boolean(token),
+      token,
+      user: {
+        name: userName,
+        initials,
+        permissions: ["PROJECT_MANAGE", "SECTION_MANAGE", "TOWER_MANAGE", "ROLE_MANAGE"],
+      },
+      login,
+      logout,
       hasPermission: (permission) => {
         if (!permission) return true;
-        return DEFAULT_USER.permissions.includes(permission);
+        return ["PROJECT_MANAGE", "SECTION_MANAGE", "TOWER_MANAGE", "ROLE_MANAGE"].includes(
+          permission
+        );
       },
-    }),
-    []
-  );
+    };
+  }, [token, userName, login, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

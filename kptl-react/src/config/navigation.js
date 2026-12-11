@@ -11,6 +11,11 @@ export const NAVIGATION_GROUPS = [
         label: "Project Manage",
         permission: "PROJECT_MANAGE",
       },
+      {
+        id: "role-manage",
+        label: "Role Management",
+        permission: "ROLE_MANAGE",
+      },
     ],
   },
 ];

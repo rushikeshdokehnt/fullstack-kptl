@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Card } from "../../../components/common/Card/Card";
 import { Button } from "../../../components/common/Button/Button";
 import { Modal } from "../../../components/common/Modal/Modal";
+import { StatusModal } from "../../../components/common/StatusModal/StatusModal";
 import { Pagination } from "../../../components/common/Pagination/Pagination";
 import { useSectionDropdown } from "../../sections/hooks/useSections";
 import { useAddSectionTowers, useSectionTowers } from "../hooks/useTowers";
@@ -236,11 +237,16 @@ export function TowerManagePage() {
         </form>
       </Modal>
 
-      {isSuccess && !showForm && (
-        <div className="alert-banner alert-banner--success">
-          Tower added to section successfully.
-        </div>
-      )}
+      <StatusModal
+        isOpen={isSuccess || isError}
+        type={isError ? "error" : "success"}
+        message={
+          isError
+            ? error?.message || "Failed to add tower."
+            : "Tower added to section successfully."
+        }
+        onClose={reset}
+      />
 
       <Card
         title="Section Towers"

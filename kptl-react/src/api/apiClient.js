@@ -1,18 +1,30 @@
 import { env } from "../config/env";
 
+const TOKEN_KEY = "kptl_token";
+
+export const tokenStorage = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (token) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
 /**
- * Lightweight HTTP client using native fetch with centralized base URL
- * and standardized JSON error handling.
+ * Lightweight HTTP client using native fetch with centralized base URL,
+ * Bearer token injection from localStorage, and standardized JSON error handling.
  */
 async function request(path, options = {}) {
   const url = `${env.API_BASE_URL}${path}`;
+  const token = tokenStorage.get();
+
+  const headers = {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...options.headers,
+  };
 
   const config = {
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
     ...options,
+    headers,
   };
 
   const response = await fetch(url, config);

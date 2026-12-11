@@ -5,7 +5,7 @@ import { useProjectDropdown } from "../../../features/projects/hooks/useProjects
 import "./Navbar.css";
 
 export function Navbar({ onOpenSidebar }) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { data: projectDropdownRes } = useProjectDropdown();
   const projects = projectDropdownRes?.data || [];
 
@@ -60,6 +60,15 @@ export function Navbar({ onOpenSidebar }) {
         <div className="navbar__user">
           <div className="navbar__avatar">{user.initials}</div>
           <span className="navbar__user-name">{user.name}</span>
+          <button
+            type="button"
+            className="navbar__icon-btn"
+            onClick={logout}
+            title="Logout"
+            aria-label="Logout"
+          >
+            ⏻
+          </button>
         </div>
       </div>
     </header>

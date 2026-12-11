@@ -45,3 +45,29 @@
   flex-direction: column;
   overflow: hidden;
 }
+
+@media (max-width: 1024px) {
+  .ui-card__header {
+    padding: 14px 18px;
+  }
+
+  .ui-card__body {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 768px) {
+  .ui-card__header {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 14px 16px;
+  }
+
+  .ui-card__action {
+    width: 100%;
+  }
+
+  .ui-card__body {
+    padding: 14px 16px;
+  }
+}

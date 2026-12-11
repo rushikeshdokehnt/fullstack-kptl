@@ -85,14 +85,19 @@
 
 .sidebar__item-btn:hover {
   background-color: var(--sidebar-surface);
-  color: var(--sidebar-text-active);
+  color: var(--text-primary);
 }
 
 .sidebar__item-btn--active {
   background-color: var(--sidebar-active-bg);
-  border-color: rgba(13, 148, 136, 0.35);
+  border-color: var(--sidebar-active-border);
   color: var(--sidebar-text-active);
   font-weight: 600;
+}
+
+.sidebar__item-btn--active:hover {
+  background-color: var(--color-primary-hover);
+  color: var(--sidebar-text-active);
 }
 
 .sidebar__chevron {

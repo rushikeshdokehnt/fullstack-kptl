@@ -129,13 +129,14 @@ a {
 
 .data-table {
   width: 100%;
+  table-layout: auto;
   border-collapse: collapse;
   font-size: 13px;
 }
 
 .data-table th,
 .data-table td {
-  padding: 10px 12px;
+  padding: 10px 14px;
   text-align: left;
   border-bottom: 1px solid var(--border-color);
   white-space: nowrap;
@@ -266,9 +267,27 @@ a {
   margin: 0 12px;
 }
 
+@media (max-width: 768px) {
+  .table-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .table-filter-select {
+    flex: 1;
+    min-width: 140px;
+  }
+}
+
 @media (max-width: 640px) {
   .stepper {
-    padding: 12px;
+    padding: 10px 12px;
+  }
+
+  .stepper__circle {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
   }
 
   .stepper__line {
@@ -276,6 +295,16 @@ a {
   }
 
   .stepper__label {
+    font-size: 12px;
+  }
+
+  .stepper-footer__actions {
+    gap: 10px;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 8px 10px;
     font-size: 12px;
   }
 }

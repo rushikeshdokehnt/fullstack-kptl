@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Card } from "../../../components/common/Card/Card";
 import { Button } from "../../../components/common/Button/Button";
 import { Modal } from "../../../components/common/Modal/Modal";
+import { StatusModal } from "../../../components/common/StatusModal/StatusModal";
 import { Pagination } from "../../../components/common/Pagination/Pagination";
-import { SectionManagePage } from "../../sections/components/SectionManagePage";
-import { TowerManagePage } from "../../towers/components/TowerManagePage";
+import { SectionManagePage } from "../../sections/pages/SectionManagePage";
+import { TowerManagePage } from "../../towers/pages/TowerManagePage";
 import { useAddProject, useProjects } from "../hooks/useProjects";
 import { INITIAL_PROJECT_FORM, buildProjectPayload } from "../utils/projectUtils";
 
@@ -241,11 +242,16 @@ export function ProjectManagePage() {
               </form>
             </Modal>
 
-          {isSuccess && !showForm && (
-            <div className="alert-banner alert-banner--success">
-              Project created successfully.
-            </div>
-          )}
+          <StatusModal
+            isOpen={isSuccess || isError}
+            type={isError ? "error" : "success"}
+            message={
+              isError
+                ? error?.message || "Failed to create project."
+                : "Project created successfully."
+            }
+            onClose={reset}
+          />
 
           <Card
             title="Projects"
