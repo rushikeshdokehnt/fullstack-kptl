@@ -22,4 +22,13 @@ export const ENDPOINTS = {
     ADD: "/rbac/add-role-usecase",
     UPDATE: "/rbac/update-role-usecase",
   },
+  VENDORS: {
+    ADD: "/vendors/add",
+    LIST: "/vendors",
+    DROPDOWN: "/vendors/dropdown",
+  },
+  GANGS: {
+    ADD: "/gangs/add",
+    LIST: "/gangs",
+  },
 };

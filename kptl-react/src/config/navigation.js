@@ -12,6 +12,16 @@ export const NAVIGATION_GROUPS = [
         permission: "PROJECT_MANAGE",
       },
       {
+        id: "vendor-manage",
+        label: "Vendor Manage",
+        permission: "VENDOR_MANAGE",
+      },
+      {
+        id: "gang-manage",
+        label: "Gang Manage",
+        permission: "GANG_MANAGE",
+      },
+      {
         id: "role-manage",
         label: "Role Management",
         permission: "ROLE_MANAGE",

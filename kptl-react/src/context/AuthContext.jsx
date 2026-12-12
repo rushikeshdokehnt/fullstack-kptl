@@ -39,15 +39,27 @@ export function AuthProvider({ children }) {
       user: {
         name: userName,
         initials,
-        permissions: ["PROJECT_MANAGE", "SECTION_MANAGE", "TOWER_MANAGE", "ROLE_MANAGE"],
+        permissions: [
+          "PROJECT_MANAGE",
+          "SECTION_MANAGE",
+          "TOWER_MANAGE",
+          "VENDOR_MANAGE",
+          "GANG_MANAGE",
+          "ROLE_MANAGE",
+        ],
       },
       login,
       logout,
       hasPermission: (permission) => {
         if (!permission) return true;
-        return ["PROJECT_MANAGE", "SECTION_MANAGE", "TOWER_MANAGE", "ROLE_MANAGE"].includes(
-          permission
-        );
+        return [
+          "PROJECT_MANAGE",
+          "SECTION_MANAGE",
+          "TOWER_MANAGE",
+          "VENDOR_MANAGE",
+          "GANG_MANAGE",
+          "ROLE_MANAGE",
+        ].includes(permission);
       },
     };
   }, [token, userName, login, logout]);

@@ -5,6 +5,8 @@ import { useAuth } from "./context/AuthContext";
 import { LoginPage } from "./features/auth/pages/LoginPage";
 import { ProjectManagePage } from "./features/projects/pages/ProjectManagePage";
 import { RoleManagementPage } from "./features/roles/pages/RoleManagementPage";
+import { VendorManagePage } from "./features/vendors/pages/VendorManagePage";
+import { GangManagePage } from "./features/gangs/pages/GangManagePage";
 import { SectionManagePage } from "./features/sections/pages/SectionManagePage";
 import { TowerManagePage } from "./features/towers/pages/TowerManagePage";
 
@@ -28,6 +30,18 @@ export function App() {
         return (
           <PermissionGate permission="TOWER_MANAGE">
             <TowerManagePage />
+          </PermissionGate>
+        );
+      case "vendor-manage":
+        return (
+          <PermissionGate permission="VENDOR_MANAGE">
+            <VendorManagePage />
+          </PermissionGate>
+        );
+      case "gang-manage":
+        return (
+          <PermissionGate permission="GANG_MANAGE">
+            <GangManagePage />
           </PermissionGate>
         );
       case "role-manage":
