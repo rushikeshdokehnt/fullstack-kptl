@@ -25,8 +25,22 @@ export function useAddSection() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: sectionService.addSection,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: SECTION_KEYS.all });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: SECTION_KEYS.all }),
+  });
+}
+
+export function useUpdateSection() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: sectionService.updateSection,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: SECTION_KEYS.all }),
+  });
+}
+
+export function useDeleteSection() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: sectionService.deleteSection,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: SECTION_KEYS.all }),
   });
 }

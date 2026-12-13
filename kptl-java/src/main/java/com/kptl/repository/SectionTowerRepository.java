@@ -1,5 +1,6 @@
 package com.kptl.repository;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -12,6 +13,10 @@ public interface SectionTowerRepository extends JpaRepository<SectionTower, UUID
 
 	boolean existsBySectionMasterSectionIdAndTowerMasterTowerId(UUID sectionId, UUID towerId);
 
-	Page<SectionTower> findBySectionMasterSectionId(UUID sectionId, Pageable pageable);
+	Page<SectionTower> findByDeletedDateIsNull(Pageable pageable);
+
+	Page<SectionTower> findBySectionMasterSectionIdAndDeletedDateIsNull(UUID sectionId, Pageable pageable);
+
+	List<SectionTower> findBySectionMasterSectionIdAndDeletedDateIsNull(UUID sectionId);
 
 }

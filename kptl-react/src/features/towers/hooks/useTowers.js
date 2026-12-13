@@ -17,8 +17,14 @@ export function useAddSectionTowers() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: towerService.addSectionTowers,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: TOWER_KEYS.all });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: TOWER_KEYS.all }),
+  });
+}
+
+export function useDeleteSectionTower() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: towerService.deleteSectionTower,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: TOWER_KEYS.all }),
   });
 }

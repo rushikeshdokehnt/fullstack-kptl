@@ -9,4 +9,6 @@ export const towerService = {
     if (sectionId) params.set("sectionId", sectionId);
     return apiClient.get(`${ENDPOINTS.TOWERS.LIST}?${params.toString()}`);
   },
+  deleteSectionTower: (mappingId) =>
+    apiClient.delete(`${ENDPOINTS.TOWERS.LIST}/${mappingId}`),
 };

@@ -1,8 +1,13 @@
 package com.kptl.controller;
 
+import java.util.UUID;
+
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -36,5 +41,17 @@ public class VendorController {
 	@GetMapping("/dropdown")
 	public ResponseEntity<ApiResponseDto> getVendorDropdown() {
 		return vendorService.getVendorDropdown();
+	}
+
+	@PutMapping("/{vendorId}")
+	public ResponseEntity<ApiResponseDto> updateVendor(
+			@PathVariable UUID vendorId,
+			@RequestBody AddVendorDto addVendorDto) {
+		return vendorService.updateVendor(vendorId, addVendorDto);
+	}
+
+	@DeleteMapping("/{vendorId}")
+	public ResponseEntity<ApiResponseDto> deleteVendor(@PathVariable UUID vendorId) {
+		return vendorService.deleteVendor(vendorId);
 	}
 }

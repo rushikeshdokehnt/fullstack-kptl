@@ -2,6 +2,7 @@ package com.kptl.response.dto;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import lombok.Getter;
@@ -23,4 +24,5 @@ public class ProjectResponseDto {
 	private Instant startDate;
 	private Instant targetCompletionDate;
 	private String projectStatus;
+	private List<VendorDropdownDto> vendors;
 }

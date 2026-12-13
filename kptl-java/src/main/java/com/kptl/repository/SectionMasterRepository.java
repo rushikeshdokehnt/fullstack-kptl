@@ -13,10 +13,12 @@ public interface SectionMasterRepository extends JpaRepository<SectionMaster, UU
 
 	boolean existsByProjectMasterProjectIdAndSectionName(UUID projectId, String sectionName);
 
-	Page<SectionMaster> findByProjectMasterProjectId(UUID projectId, Pageable pageable);
+	Page<SectionMaster> findByDeletedDateIsNull(Pageable pageable);
 
-	List<SectionMaster> findByProjectMasterProjectIdOrderBySectionNumberAsc(UUID projectId);
+	Page<SectionMaster> findByProjectMasterProjectIdAndDeletedDateIsNull(UUID projectId, Pageable pageable);
 
-	List<SectionMaster> findAllByOrderBySectionNumberAsc();
+	List<SectionMaster> findByProjectMasterProjectIdAndDeletedDateIsNullOrderBySectionNumberAsc(UUID projectId);
+
+	List<SectionMaster> findByDeletedDateIsNullOrderBySectionNumberAsc();
 
 }

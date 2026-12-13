@@ -1,5 +1,7 @@
 package com.kptl.service;
 
+import java.util.UUID;
+
 import org.springframework.http.ResponseEntity;
 
 import com.kptl.request.dto.AddProjectDto;
@@ -14,5 +16,9 @@ public interface ProjectService {
 	ResponseEntity<ApiResponseDto> getProjects(int page, int size);
 
 	ResponseEntity<ApiResponseDto> getProjectDropdown();
+
+	ResponseEntity<ApiResponseDto> updateProject(UUID projectId, AddProjectDto addProjectDto);
+
+	ResponseEntity<ApiResponseDto> deleteProject(UUID projectId);
 
 }

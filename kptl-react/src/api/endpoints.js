@@ -28,7 +28,16 @@ export const ENDPOINTS = {
     DROPDOWN: "/vendors/dropdown",
   },
   GANGS: {
-    ADD: "/gangs/add",
-    LIST: "/gangs",
+    ADD: "/gang-details/add",
+    LIST: "/gang-details",
+  },
+  GANG_AVAILABILITY: {
+    ADD: "/gang-availability/add",
+    BY_GANG: "/gang-availability",
+  },
+  GANG_SKILLS: {
+    ADD: "/gang-skills/add",
+    BY_GANG: "/gang-skills",
+    ACTIVITY_TYPES: "/gang-skills/activity-types/dropdown",
   },
 };

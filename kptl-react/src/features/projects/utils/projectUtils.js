@@ -10,6 +10,7 @@ export const INITIAL_PROJECT_FORM = {
   startDate: "",
   targetCompletionDate: "",
   projectStatus: "PLANNED",
+  vendorIds: [],
 };
 
 export function buildProjectPayload(form) {

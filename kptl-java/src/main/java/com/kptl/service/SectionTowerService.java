@@ -15,4 +15,6 @@ public interface SectionTowerService {
 
 	ResponseEntity<ApiResponseDto> getSectionTowers(UUID sectionId, int page, int size);
 
+	ResponseEntity<ApiResponseDto> deleteSectionTower(UUID mappingId);
+
 }

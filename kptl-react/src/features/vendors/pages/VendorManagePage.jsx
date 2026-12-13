@@ -3,16 +3,33 @@ import { Card } from "../../../components/common/Card/Card";
 import { Button } from "../../../components/common/Button/Button";
 import { Modal } from "../../../components/common/Modal/Modal";
 import { StatusModal } from "../../../components/common/StatusModal/StatusModal";
+import { ConfirmModal } from "../../../components/common/ConfirmModal/ConfirmModal";
 import { Pagination } from "../../../components/common/Pagination/Pagination";
-import { useAddVendor, useVendors } from "../hooks/useVendors";
+import {
+  DeleteIconButton,
+  EditIconButton,
+  ViewIconButton,
+} from "../../../components/common/ActionIcons/ActionIcons";
+import {
+  useAddVendor,
+  useDeleteVendor,
+  useUpdateVendor,
+  useVendors,
+} from "../hooks/useVendors";
 import { INITIAL_VENDOR_FORM, buildVendorPayload } from "../utils/vendorUtils";
 
 export function VendorManagePage() {
   const [showForm, setShowForm] = useState(false);
+  const [viewingVendor, setViewingVendor] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [editingVendorId, setEditingVendorId] = useState(null);
   const [form, setForm] = useState(INITIAL_VENDOR_FORM);
   const [page, setPage] = useState(0);
+  const [feedback, setFeedback] = useState(null);
 
-  const { mutate, isPending, isSuccess, isError, error, reset } = useAddVendor();
+  const { mutate: addVendor, isPending: adding } = useAddVendor();
+  const { mutate: updateVendor, isPending: updating } = useUpdateVendor();
+  const { mutate: deleteVendor, isPending: deleting } = useDeleteVendor();
   const { data: vendorsRes, isLoading } = useVendors({ page, size: 10 });
 
   const pagedData = vendorsRes?.data;
@@ -23,14 +40,51 @@ export function VendorManagePage() {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
+  const openAdd = () => {
+    setEditingVendorId(null);
+    setForm(INITIAL_VENDOR_FORM);
+    setShowForm(true);
+  };
+
+  const openEdit = (v) => {
+    setEditingVendorId(v.vendorId);
+    setForm({
+      vendorName: v.vendorName || "",
+      vendorCode: v.vendorCode || "",
+      contactPerson: v.contactPerson || "",
+      phone: v.phone || "",
+      email: v.email || "",
+      gstNumber: v.gstNumber || "",
+      address: v.address || "",
+      status: v.status || "ACTIVE",
+    });
+    setShowForm(true);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    mutate(buildVendorPayload(form), {
-      onSuccess: () => {
-        setForm(INITIAL_VENDOR_FORM);
-        setShowForm(false);
-      },
-    });
+    const payload = buildVendorPayload(form);
+    if (editingVendorId) {
+      updateVendor(
+        { vendorId: editingVendorId, payload },
+        {
+          onSuccess: () => {
+            setShowForm(false);
+            setFeedback({ type: "success", message: "Vendor updated successfully." });
+          },
+          onError: (err) => setFeedback({ type: "error", message: err.message }),
+        }
+      );
+    } else {
+      addVendor(payload, {
+        onSuccess: () => {
+          setForm(INITIAL_VENDOR_FORM);
+          setShowForm(false);
+          setFeedback({ type: "success", message: "Vendor created successfully." });
+        },
+        onError: (err) => setFeedback({ type: "error", message: err.message }),
+      });
+    }
   };
 
   return (
@@ -42,11 +96,8 @@ export function VendorManagePage() {
 
       <Modal
         isOpen={showForm}
-        onClose={() => {
-          setShowForm(false);
-          reset();
-        }}
-        title="Add New Vendor"
+        onClose={() => setShowForm(false)}
+        title={editingVendorId ? "Edit Vendor" : "Add New Vendor"}
         subtitle="Enter vendor master details"
       >
         <form onSubmit={handleSubmit}>
@@ -148,37 +199,92 @@ export function VendorManagePage() {
           </div>
 
           <div className="form-actions">
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setForm(INITIAL_VENDOR_FORM);
-                reset();
-              }}
-            >
-              Reset
+            <Button variant="secondary" onClick={() => setShowForm(false)}>
+              Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? "Saving..." : "Create Vendor"}
+            <Button type="submit" disabled={adding || updating}>
+              {adding || updating ? "Saving..." : editingVendorId ? "Update Vendor" : "Create Vendor"}
             </Button>
           </div>
         </form>
       </Modal>
 
+      <Modal
+        isOpen={Boolean(viewingVendor)}
+        onClose={() => setViewingVendor(null)}
+        title={viewingVendor ? viewingVendor.vendorName : "Vendor Details"}
+        subtitle={viewingVendor?.vendorCode ? `Code: ${viewingVendor.vendorCode}` : undefined}
+      >
+        {viewingVendor && (
+          <div className="gang-detail-grid">
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Vendor Code</span>
+              <span className="gang-detail-value">{viewingVendor.vendorCode}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Vendor Name</span>
+              <span className="gang-detail-value">{viewingVendor.vendorName}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Contact Person</span>
+              <span className="gang-detail-value">{viewingVendor.contactPerson || "-"}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Phone</span>
+              <span className="gang-detail-value">{viewingVendor.phone || "-"}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Email</span>
+              <span className="gang-detail-value">{viewingVendor.email || "-"}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">GST Number</span>
+              <span className="gang-detail-value">{viewingVendor.gstNumber || "-"}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Status</span>
+              <span className="gang-detail-value">{viewingVendor.status || "-"}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Address</span>
+              <span className="gang-detail-value">{viewingVendor.address || "-"}</span>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <ConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title="Delete Vendor?"
+        message={`Deleting "${deleteTarget?.vendorName}" will remove this vendor. Do you want to proceed?`}
+        isPending={deleting}
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          deleteVendor(deleteTarget.vendorId, {
+            onSuccess: () => {
+              setDeleteTarget(null);
+              setFeedback({ type: "success", message: "Vendor deleted successfully." });
+            },
+            onError: (err) => {
+              setDeleteTarget(null);
+              setFeedback({ type: "error", message: err.message });
+            },
+          });
+        }}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
       <StatusModal
-        isOpen={isSuccess || isError}
-        type={isError ? "error" : "success"}
-        message={
-          isError
-            ? error?.message || "Failed to create vendor."
-            : "Vendor created successfully."
-        }
-        onClose={reset}
+        isOpen={Boolean(feedback)}
+        type={feedback?.type || "success"}
+        message={feedback?.message}
+        onClose={() => setFeedback(null)}
       />
 
       <Card
         title="Vendors"
         className="ui-card--fill"
-        action={!showForm && <Button onClick={() => setShowForm(true)}>+ Add Vendor</Button>}
+        action={!showForm && <Button onClick={openAdd}>+ Add Vendor</Button>}
       >
         {isLoading ? (
           <p>Loading vendors...</p>
@@ -197,6 +303,7 @@ export function VendorManagePage() {
                     <th>Email</th>
                     <th>GST</th>
                     <th>Status</th>
+                    <th className="actions-col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -209,6 +316,13 @@ export function VendorManagePage() {
                       <td>{v.email || "-"}</td>
                       <td>{v.gstNumber || "-"}</td>
                       <td>{v.status || "-"}</td>
+                      <td className="actions-col">
+                        <div className="action-icons">
+                          <ViewIconButton onClick={() => setViewingVendor(v)} />
+                          <EditIconButton onClick={() => openEdit(v)} />
+                          <DeleteIconButton onClick={() => setDeleteTarget(v)} />
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

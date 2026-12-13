@@ -1,8 +1,10 @@
 package com.kptl.serviceimpl;
 
 import java.util.ArrayList;
+import java.time.Instant;
 import java.util.List;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -144,8 +146,8 @@ public class SectionTowerServiceImpl implements SectionTowerService {
 	public ResponseEntity<ApiResponseDto> getSectionTowers(UUID sectionId, int page, int size) {
 		Pageable pageable = PageRequest.of(page, size, Sort.by("sequenceNumber").ascending());
 		Page<SectionTower> towerPage = (sectionId != null)
-				? sectionTowerRepository.findBySectionMasterSectionId(sectionId, pageable)
-				: sectionTowerRepository.findAll(pageable);
+				? sectionTowerRepository.findBySectionMasterSectionIdAndDeletedDateIsNull(sectionId, pageable)
+				: sectionTowerRepository.findByDeletedDateIsNull(pageable);
 
 		List<SectionTowerResponseDto> content = towerPage.getContent().stream()
 				.map(towerMapper::toSectionTowerResponseDto)
@@ -164,6 +166,19 @@ public class SectionTowerServiceImpl implements SectionTowerService {
 				.success(true)
 				.message("Section towers fetched successfully")
 				.data(pagedResponse)
+				.build());
+	}
+
+	@Override
+	public ResponseEntity<ApiResponseDto> deleteSectionTower(UUID mappingId) {
+		SectionTower st = sectionTowerRepository.findById(mappingId)
+				.orElseThrow(() -> new com.kptl.exception.ResourceNotFoundException("Section tower not found with id: " + mappingId));
+		st.setDeletedDate(Instant.now());
+		sectionTowerRepository.save(st);
+
+		return ResponseEntity.ok(ApiResponseDto.builder()
+				.success(true)
+				.message("Tower removed from section successfully")
 				.build());
 	}
 

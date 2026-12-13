@@ -3,21 +3,38 @@ import { Card } from "../../../components/common/Card/Card";
 import { Button } from "../../../components/common/Button/Button";
 import { Modal } from "../../../components/common/Modal/Modal";
 import { StatusModal } from "../../../components/common/StatusModal/StatusModal";
+import { ConfirmModal } from "../../../components/common/ConfirmModal/ConfirmModal";
 import { Pagination } from "../../../components/common/Pagination/Pagination";
+import {
+  DeleteIconButton,
+  EditIconButton,
+  ViewIconButton,
+} from "../../../components/common/ActionIcons/ActionIcons";
 import { useProjectDropdown } from "../../projects/hooks/useProjects";
-import { useAddSection, useSections } from "../hooks/useSections";
+import {
+  useAddSection,
+  useDeleteSection,
+  useSections,
+  useUpdateSection,
+} from "../hooks/useSections";
 import { INITIAL_SECTION_FORM, buildSectionPayload } from "../utils/sectionUtils";
 
 export function SectionManagePage() {
   const [showForm, setShowForm] = useState(false);
+  const [viewingSection, setViewingSection] = useState(null);
+  const [editingSectionId, setEditingSectionId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [form, setForm] = useState(INITIAL_SECTION_FORM);
   const [filterProjectId, setFilterProjectId] = useState("");
   const [page, setPage] = useState(0);
+  const [feedback, setFeedback] = useState(null);
 
   const { data: projectDropdownRes } = useProjectDropdown();
   const projectOptions = projectDropdownRes?.data || [];
 
-  const { mutate, isPending, isSuccess, isError, error, reset } = useAddSection();
+  const { mutate: addSection, isPending: adding } = useAddSection();
+  const { mutate: updateSection, isPending: updating } = useUpdateSection();
+  const { mutate: deleteSection, isPending: deleting } = useDeleteSection();
   const { data: sectionsRes, isLoading: isLoadingSections } = useSections({
     projectId: filterProjectId || undefined,
     page,
@@ -32,12 +49,66 @@ export function SectionManagePage() {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
+  const openAdd = () => {
+    setEditingSectionId(null);
+    setForm(INITIAL_SECTION_FORM);
+    setShowForm(true);
+  };
+
+  const openEdit = (s) => {
+    setEditingSectionId(s.sectionId);
+    setForm({
+      projectId: s.projectId || "",
+      sectionName: s.sectionName || "",
+      sectionNumber: s.sectionNumber ?? "",
+      fromApId: s.fromApId || "",
+      toApId: s.toApId || "",
+      sectionLengthKm: s.sectionLengthKm ?? "",
+      plannedStartDate: s.plannedStartDate ? s.plannedStartDate.slice(0, 10) : "",
+      plannedEndDate: s.plannedEndDate ? s.plannedEndDate.slice(0, 10) : "",
+      priority: s.priority ?? "",
+      stringingStatus: s.stringingStatus || "NOT_STARTED",
+      remark: s.remark || "",
+    });
+    setShowForm(true);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    mutate(buildSectionPayload(form), {
+    if (editingSectionId) {
+      const payload = buildSectionPayload(form)[0];
+      updateSection(
+        { sectionId: editingSectionId, payload },
+        {
+          onSuccess: () => {
+            setShowForm(false);
+            setFeedback({ type: "success", message: "Section updated successfully." });
+          },
+          onError: (err) => setFeedback({ type: "error", message: err.message }),
+        }
+      );
+    } else {
+      addSection(buildSectionPayload(form), {
+        onSuccess: () => {
+          setForm(INITIAL_SECTION_FORM);
+          setShowForm(false);
+          setFeedback({ type: "success", message: "Section created successfully." });
+        },
+        onError: (err) => setFeedback({ type: "error", message: err.message }),
+      });
+    }
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    deleteSection(deleteTarget.sectionId, {
       onSuccess: () => {
-        setForm(INITIAL_SECTION_FORM);
-        setShowForm(false);
+        setDeleteTarget(null);
+        setFeedback({ type: "success", message: "Section deleted successfully." });
+      },
+      onError: (err) => {
+        setDeleteTarget(null);
+        setFeedback({ type: "error", message: err.message });
       },
     });
   };
@@ -46,26 +117,15 @@ export function SectionManagePage() {
     <div className="stack-gap">
       <div className="page-header">
         <h1 className="page-header__title">Section Manage</h1>
-        <p className="page-header__subtitle">
-          Add and browse sections under a project
-        </p>
+        <p className="page-header__subtitle">Add and browse sections under a project</p>
       </div>
 
       <Modal
         isOpen={showForm}
-        onClose={() => {
-          setShowForm(false);
-          reset();
-        }}
-        title="Add New Section"
+        onClose={() => setShowForm(false)}
+        title={editingSectionId ? "Edit Section" : "Add New Section"}
         subtitle="Choose a project and enter section details"
       >
-          {isError && (
-            <div className="alert-banner alert-banner--error">
-              {error?.message || "Failed to create section."}
-            </div>
-          )}
-
         <form onSubmit={handleSubmit}>
           <div className="form-grid">
             <div className="form-field">
@@ -76,6 +136,7 @@ export function SectionManagePage() {
                 className="form-select"
                 value={form.projectId}
                 onChange={handleChange}
+                disabled={Boolean(editingSectionId)}
                 required
               >
                 <option value="">Select Project</option>
@@ -189,31 +250,76 @@ export function SectionManagePage() {
           </div>
 
           <div className="form-actions">
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setForm(INITIAL_SECTION_FORM);
-                reset();
-              }}
-            >
-              Reset
+            <Button variant="secondary" onClick={() => setShowForm(false)}>
+              Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? "Saving..." : "Create Section"}
+            <Button type="submit" disabled={adding || updating}>
+              {adding || updating
+                ? "Saving..."
+                : editingSectionId
+                  ? "Update Section"
+                  : "Create Section"}
             </Button>
           </div>
         </form>
       </Modal>
 
+      <Modal
+        isOpen={Boolean(viewingSection)}
+        onClose={() => setViewingSection(null)}
+        title={viewingSection ? viewingSection.sectionName : "Section Details"}
+        subtitle={viewingSection?.projectName ? `Project: ${viewingSection.projectName}` : undefined}
+      >
+        {viewingSection && (
+          <div className="gang-detail-grid">
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Section Number</span>
+              <span className="gang-detail-value">{viewingSection.sectionNumber ?? "-"}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Section Name</span>
+              <span className="gang-detail-value">{viewingSection.sectionName}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Project</span>
+              <span className="gang-detail-value">{viewingSection.projectName || "-"}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Length</span>
+              <span className="gang-detail-value">
+                {viewingSection.sectionLengthKm ? `${viewingSection.sectionLengthKm} km` : "-"}
+              </span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Priority</span>
+              <span className="gang-detail-value">{viewingSection.priority ?? "-"}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Stringing Status</span>
+              <span className="gang-detail-value">{viewingSection.stringingStatus || "-"}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Remark</span>
+              <span className="gang-detail-value">{viewingSection.remark || "-"}</span>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <ConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title="Delete Section?"
+        message={`Deleting "${deleteTarget?.sectionName}" will also delete its respective Towers. Do you want to proceed?`}
+        isPending={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
       <StatusModal
-        isOpen={isSuccess || isError}
-        type={isError ? "error" : "success"}
-        message={
-          isError
-            ? error?.message || "Failed to create section."
-            : "Section created successfully."
-        }
-        onClose={reset}
+        isOpen={Boolean(feedback)}
+        type={feedback?.type || "success"}
+        message={feedback?.message}
+        onClose={() => setFeedback(null)}
       />
 
       <Card
@@ -237,9 +343,7 @@ export function SectionManagePage() {
                 </option>
               ))}
             </select>
-            {!showForm && (
-              <Button onClick={() => setShowForm(true)}>+ Add Section</Button>
-            )}
+            {!showForm && <Button onClick={openAdd}>+ Add Section</Button>}
           </div>
         }
       >
@@ -259,6 +363,7 @@ export function SectionManagePage() {
                     <th>Length (km)</th>
                     <th>Priority</th>
                     <th>Status</th>
+                    <th className="actions-col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -270,6 +375,13 @@ export function SectionManagePage() {
                       <td>{s.sectionLengthKm ?? "-"}</td>
                       <td>{s.priority ?? "-"}</td>
                       <td>{s.stringingStatus || "-"}</td>
+                      <td className="actions-col">
+                        <div className="action-icons">
+                          <ViewIconButton onClick={() => setViewingSection(s)} />
+                          <EditIconButton onClick={() => openEdit(s)} />
+                          <DeleteIconButton onClick={() => setDeleteTarget(s)} />
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

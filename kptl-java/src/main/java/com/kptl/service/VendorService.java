@@ -1,5 +1,7 @@
 package com.kptl.service;
 
+import java.util.UUID;
+
 import org.springframework.http.ResponseEntity;
 
 import com.kptl.request.dto.AddVendorDto;
@@ -12,4 +14,8 @@ public interface VendorService {
 	ResponseEntity<ApiResponseDto> getVendors(int page, int size);
 
 	ResponseEntity<ApiResponseDto> getVendorDropdown();
+
+	ResponseEntity<ApiResponseDto> updateVendor(UUID vendorId, AddVendorDto addVendorDto);
+
+	ResponseEntity<ApiResponseDto> deleteVendor(UUID vendorId);
 }

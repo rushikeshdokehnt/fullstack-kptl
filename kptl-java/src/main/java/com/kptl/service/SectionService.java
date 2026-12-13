@@ -18,4 +18,8 @@ public interface SectionService {
 
 	ResponseEntity<ApiResponseDto> getSectionDropdown(UUID projectId);
 
+	ResponseEntity<ApiResponseDto> updateSection(UUID sectionId, AddSectionDto addSectionDto);
+
+	ResponseEntity<ApiResponseDto> deleteSection(UUID sectionId);
+
 }

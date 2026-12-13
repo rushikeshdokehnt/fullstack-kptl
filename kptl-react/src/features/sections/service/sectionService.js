@@ -12,4 +12,8 @@ export const sectionService = {
     const query = projectId ? `?projectId=${encodeURIComponent(projectId)}` : "";
     return apiClient.get(`${ENDPOINTS.SECTIONS.DROPDOWN}${query}`);
   },
+  updateSection: ({ sectionId, payload }) =>
+    apiClient.put(`${ENDPOINTS.SECTIONS.LIST}/${sectionId}`, payload),
+  deleteSection: (sectionId) =>
+    apiClient.delete(`${ENDPOINTS.SECTIONS.LIST}/${sectionId}`),
 };

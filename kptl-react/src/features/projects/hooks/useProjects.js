@@ -25,8 +25,22 @@ export function useAddProject() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: projectService.addProject,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: PROJECT_KEYS.all });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: PROJECT_KEYS.all }),
+  });
+}
+
+export function useUpdateProject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: projectService.updateProject,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: PROJECT_KEYS.all }),
+  });
+}
+
+export function useDeleteProject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: projectService.deleteProject,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: PROJECT_KEYS.all }),
   });
 }

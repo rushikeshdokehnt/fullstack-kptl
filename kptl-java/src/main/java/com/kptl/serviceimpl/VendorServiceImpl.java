@@ -1,6 +1,8 @@
 package com.kptl.serviceimpl;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import com.kptl.entity.VendorMaster;
 import com.kptl.exception.DuplicateResourceException;
+import com.kptl.exception.ResourceNotFoundException;
 import com.kptl.mapper.VendorMapper;
 import com.kptl.repository.VendorMasterRepository;
 import com.kptl.request.dto.AddVendorDto;
@@ -52,7 +55,7 @@ public class VendorServiceImpl implements VendorService {
 	@Override
 	public ResponseEntity<ApiResponseDto> getVendors(int page, int size) {
 		Pageable pageable = PageRequest.of(page, size, Sort.by("vendorName").ascending());
-		Page<VendorMaster> vendorPage = vendorMasterRepository.findAll(pageable);
+		Page<VendorMaster> vendorPage = vendorMasterRepository.findByDeletedDateIsNull(pageable);
 
 		List<VendorResponseDto> content = vendorPage.getContent().stream()
 				.map(vendorMapper::toVendorResponseDto)
@@ -76,7 +79,8 @@ public class VendorServiceImpl implements VendorService {
 
 	@Override
 	public ResponseEntity<ApiResponseDto> getVendorDropdown() {
-		List<VendorDropdownDto> dropdown = vendorMasterRepository.findAll(Sort.by("vendorName").ascending())
+		List<VendorDropdownDto> dropdown = vendorMasterRepository
+				.findByDeletedDateIsNull(Sort.by("vendorName").ascending())
 				.stream()
 				.map(vendorMapper::toVendorDropdownDto)
 				.collect(Collectors.toList());
@@ -85,6 +89,41 @@ public class VendorServiceImpl implements VendorService {
 				.success(true)
 				.message("Vendor dropdown fetched successfully")
 				.data(dropdown)
+				.build());
+	}
+
+	@Override
+	public ResponseEntity<ApiResponseDto> updateVendor(UUID vendorId, AddVendorDto dto) {
+		VendorMaster vendor = vendorMasterRepository.findById(vendorId)
+				.orElseThrow(() -> new ResourceNotFoundException("Vendor not found with id: " + vendorId));
+
+		if (dto.getVendorName() != null) vendor.setVendorName(dto.getVendorName());
+		if (dto.getVendorCode() != null) vendor.setVendorCode(dto.getVendorCode());
+		vendor.setContactPerson(dto.getContactPerson());
+		vendor.setPhone(dto.getPhone());
+		vendor.setEmail(dto.getEmail());
+		vendor.setGstNumber(dto.getGstNumber());
+		vendor.setAddress(dto.getAddress());
+		if (dto.getStatus() != null) vendor.setStatus(dto.getStatus());
+
+		vendorMasterRepository.save(vendor);
+
+		return ResponseEntity.ok(ApiResponseDto.builder()
+				.success(true)
+				.message("Vendor updated successfully")
+				.build());
+	}
+
+	@Override
+	public ResponseEntity<ApiResponseDto> deleteVendor(UUID vendorId) {
+		VendorMaster vendor = vendorMasterRepository.findById(vendorId)
+				.orElseThrow(() -> new ResourceNotFoundException("Vendor not found with id: " + vendorId));
+		vendor.setDeletedDate(Instant.now());
+		vendorMasterRepository.save(vendor);
+
+		return ResponseEntity.ok(ApiResponseDto.builder()
+				.success(true)
+				.message("Vendor deleted successfully")
 				.build());
 	}
 }

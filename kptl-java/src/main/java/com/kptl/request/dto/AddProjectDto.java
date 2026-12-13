@@ -2,6 +2,8 @@ package com.kptl.request.dto;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 
 import jakarta.persistence.Column;
 import lombok.Getter;
@@ -32,4 +34,6 @@ public class AddProjectDto {
 	private Instant targetCompletionDate;
 
 	private String projectStatus;
+
+	private List<UUID> vendorIds;
 }

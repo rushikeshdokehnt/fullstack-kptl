@@ -25,8 +25,22 @@ export function useAddVendor() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: vendorService.addVendor,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: VENDOR_KEYS.all });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: VENDOR_KEYS.all }),
+  });
+}
+
+export function useUpdateVendor() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: vendorService.updateVendor,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: VENDOR_KEYS.all }),
+  });
+}
+
+export function useDeleteVendor() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: vendorService.deleteVendor,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: VENDOR_KEYS.all }),
   });
 }

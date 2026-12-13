@@ -3,22 +3,36 @@ import { Card } from "../../../components/common/Card/Card";
 import { Button } from "../../../components/common/Button/Button";
 import { Modal } from "../../../components/common/Modal/Modal";
 import { StatusModal } from "../../../components/common/StatusModal/StatusModal";
+import { ConfirmModal } from "../../../components/common/ConfirmModal/ConfirmModal";
 import { Pagination } from "../../../components/common/Pagination/Pagination";
+import {
+  DeleteIconButton,
+  EditIconButton,
+  ViewIconButton,
+} from "../../../components/common/ActionIcons/ActionIcons";
 import { useSectionDropdown } from "../../sections/hooks/useSections";
-import { useAddSectionTowers, useSectionTowers } from "../hooks/useTowers";
+import {
+  useAddSectionTowers,
+  useDeleteSectionTower,
+  useSectionTowers,
+} from "../hooks/useTowers";
 import { INITIAL_TOWER_FORM, buildSectionTowersPayload } from "../utils/towerUtils";
 
 export function TowerManagePage() {
   const [showForm, setShowForm] = useState(false);
+  const [viewingTower, setViewingTower] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [sectionId, setSectionId] = useState("");
   const [filterSectionId, setFilterSectionId] = useState("");
   const [page, setPage] = useState(0);
   const [tower, setTower] = useState(INITIAL_TOWER_FORM);
+  const [feedback, setFeedback] = useState(null);
 
   const { data: sectionDropdownRes } = useSectionDropdown();
   const sectionOptions = sectionDropdownRes?.data || [];
 
-  const { mutate, isPending, isSuccess, isError, error, reset } = useAddSectionTowers();
+  const { mutate: addTower, isPending: adding } = useAddSectionTowers();
+  const { mutate: deleteTower, isPending: deleting } = useDeleteSectionTower();
   const { data: towersRes, isLoading: isLoadingTowers } = useSectionTowers({
     sectionId: filterSectionId || undefined,
     page,
@@ -35,10 +49,48 @@ export function TowerManagePage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    mutate(buildSectionTowersPayload(sectionId, tower), {
+    addTower(buildSectionTowersPayload(sectionId, tower), {
       onSuccess: () => {
         setTower(INITIAL_TOWER_FORM);
         setShowForm(false);
+        setFeedback({ type: "success", message: "Tower added to section successfully." });
+      },
+      onError: (err) => setFeedback({ type: "error", message: err.message }),
+    });
+  };
+
+  const openEdit = (t) => {
+    setSectionId(t.sectionId || "");
+    setTower({
+      towerNumber: t.towerNumber || "",
+      towerName: t.towerName || "",
+      towerType: t.towerType || "",
+      towerCategory: t.towerCategory || "",
+      routeSequence: t.routeSequence ?? "",
+      sequenceNumber: t.sequenceNumber ?? "",
+      chainageKm: t.chainageKm ?? "",
+      towerHeightM: t.towerHeightM ?? "",
+      foundationType: t.foundationType || "",
+      village: t.village || "",
+      district: t.district || "",
+      accessStatus: t.accessStatus || "CLEAR",
+      rowClearanceStatus: t.rowClearanceStatus || "APPROVED",
+      materialAvailability: t.materialAvailability || "AVAILABLE",
+      remarks: "",
+    });
+    setShowForm(true);
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    deleteTower(deleteTarget.mappingId, {
+      onSuccess: () => {
+        setDeleteTarget(null);
+        setFeedback({ type: "success", message: "Tower removed from section successfully." });
+      },
+      onError: (err) => {
+        setDeleteTarget(null);
+        setFeedback({ type: "error", message: err.message });
       },
     });
   };
@@ -47,26 +99,15 @@ export function TowerManagePage() {
     <div className="stack-gap">
       <div className="page-header">
         <h1 className="page-header__title">Tower Manage</h1>
-        <p className="page-header__subtitle">
-          Add and browse towers in a section
-        </p>
+        <p className="page-header__subtitle">Add and browse towers in a section</p>
       </div>
 
       <Modal
         isOpen={showForm}
-        onClose={() => {
-          setShowForm(false);
-          reset();
-        }}
+        onClose={() => setShowForm(false)}
         title="Add Section Tower"
         subtitle="Choose a section and enter tower details"
       >
-          {isError && (
-            <div className="alert-banner alert-banner--error">
-              {error?.message || "Failed to add tower."}
-            </div>
-          )}
-
         <form onSubmit={handleSubmit}>
           <div className="form-grid">
             <div className="form-field">
@@ -221,31 +262,82 @@ export function TowerManagePage() {
           </div>
 
           <div className="form-actions">
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setTower(INITIAL_TOWER_FORM);
-                reset();
-              }}
-            >
-              Reset
+            <Button variant="secondary" onClick={() => setShowForm(false)}>
+              Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? "Saving..." : "Add Tower"}
+            <Button type="submit" disabled={adding}>
+              {adding ? "Saving..." : "Add Tower"}
             </Button>
           </div>
         </form>
       </Modal>
 
+      <Modal
+        isOpen={Boolean(viewingTower)}
+        onClose={() => setViewingTower(null)}
+        title={viewingTower ? `Tower ${viewingTower.towerNumber}` : "Tower Details"}
+        subtitle={viewingTower?.sectionName ? `Section: ${viewingTower.sectionName}` : undefined}
+      >
+        {viewingTower && (
+          <div className="gang-detail-grid">
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Tower Number</span>
+              <span className="gang-detail-value">{viewingTower.towerNumber}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Tower Name</span>
+              <span className="gang-detail-value">{viewingTower.towerName || "-"}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Type / Category</span>
+              <span className="gang-detail-value">
+                {viewingTower.towerType || "-"} / {viewingTower.towerCategory || "-"}
+              </span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Sequence</span>
+              <span className="gang-detail-value">{viewingTower.sequenceNumber ?? "-"}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Chainage (km)</span>
+              <span className="gang-detail-value">{viewingTower.chainageKm ?? "-"}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Height (m)</span>
+              <span className="gang-detail-value">{viewingTower.towerHeightM ?? "-"}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Foundation</span>
+              <span className="gang-detail-value">{viewingTower.foundationType || "-"}</span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Location</span>
+              <span className="gang-detail-value">
+                {viewingTower.village || "-"}, {viewingTower.district || "-"}
+              </span>
+            </div>
+            <div className="gang-detail-item">
+              <span className="gang-detail-label">Access Status</span>
+              <span className="gang-detail-value">{viewingTower.accessStatus || "-"}</span>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <ConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title="Remove Tower?"
+        message={`Are you sure you want to remove tower "${deleteTarget?.towerNumber}" from this section?`}
+        isPending={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
       <StatusModal
-        isOpen={isSuccess || isError}
-        type={isError ? "error" : "success"}
-        message={
-          isError
-            ? error?.message || "Failed to add tower."
-            : "Tower added to section successfully."
-        }
-        onClose={reset}
+        isOpen={Boolean(feedback)}
+        type={feedback?.type || "success"}
+        message={feedback?.message}
+        onClose={() => setFeedback(null)}
       />
 
       <Card
@@ -269,9 +361,7 @@ export function TowerManagePage() {
                 </option>
               ))}
             </select>
-            {!showForm && (
-              <Button onClick={() => setShowForm(true)}>+ Add Tower</Button>
-            )}
+            {!showForm && <Button onClick={() => setShowForm(true)}>+ Add Tower</Button>}
           </div>
         }
       >
@@ -292,6 +382,7 @@ export function TowerManagePage() {
                     <th>Type</th>
                     <th>Village</th>
                     <th>Access</th>
+                    <th className="actions-col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -304,6 +395,13 @@ export function TowerManagePage() {
                       <td>{t.towerType || "-"}</td>
                       <td>{t.village || "-"}</td>
                       <td>{t.accessStatus || "-"}</td>
+                      <td className="actions-col">
+                        <div className="action-icons">
+                          <ViewIconButton onClick={() => setViewingTower(t)} />
+                          <EditIconButton onClick={() => openEdit(t)} />
+                          <DeleteIconButton onClick={() => setDeleteTarget(t)} />
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

@@ -16,7 +16,7 @@ const TITLE_MAP = {
 
 export function StatusModal({ isOpen, type = "success", title, message, onClose }) {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title || TITLE_MAP[type]}>
+    <Modal isOpen={isOpen} onClose={onClose} title={title || TITLE_MAP[type]} size="sm">
       <div className="status-modal">
         <div className={`status-modal__icon status-modal__icon--${type}`}>
           {ICON_MAP[type] || ICON_MAP.success}

@@ -1,8 +1,10 @@
 package com.kptl.serviceimpl;
 
 import java.util.ArrayList;
+import java.time.Instant;
 import java.util.List;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -83,8 +85,8 @@ public class SectionServiceImpl implements SectionService {
 	public ResponseEntity<ApiResponseDto> getSections(UUID projectId, int page, int size) {
 		Pageable pageable = PageRequest.of(page, size, Sort.by("sectionNumber").ascending());
 		Page<SectionMaster> sectionPage = (projectId != null)
-				? sectionMasterRepository.findByProjectMasterProjectId(projectId, pageable)
-				: sectionMasterRepository.findAll(pageable);
+				? sectionMasterRepository.findByProjectMasterProjectIdAndDeletedDateIsNull(projectId, pageable)
+				: sectionMasterRepository.findByDeletedDateIsNull(pageable);
 
 		List<SectionResponseDto> content = sectionPage.getContent().stream()
 				.map(sectionMapper::toSectionResponseDto)
@@ -109,8 +111,8 @@ public class SectionServiceImpl implements SectionService {
 	@Override
 	public ResponseEntity<ApiResponseDto> getSectionDropdown(UUID projectId) {
 		List<SectionMaster> sections = (projectId != null)
-				? sectionMasterRepository.findByProjectMasterProjectIdOrderBySectionNumberAsc(projectId)
-				: sectionMasterRepository.findAllByOrderBySectionNumberAsc();
+				? sectionMasterRepository.findByProjectMasterProjectIdAndDeletedDateIsNullOrderBySectionNumberAsc(projectId)
+				: sectionMasterRepository.findByDeletedDateIsNullOrderBySectionNumberAsc();
 
 		List<SectionDropdownDto> dropdown = sections.stream()
 				.map(sectionMapper::toSectionDropdownDto)
@@ -120,6 +122,41 @@ public class SectionServiceImpl implements SectionService {
 				.success(true)
 				.message("Section dropdown fetched successfully")
 				.data(dropdown)
+				.build());
+	}
+
+	@Override
+	public ResponseEntity<ApiResponseDto> updateSection(UUID sectionId, AddSectionDto dto) {
+		SectionMaster section = sectionMasterRepository.findById(sectionId)
+				.orElseThrow(() -> new com.kptl.exception.ResourceNotFoundException("Section not found with id: " + sectionId));
+
+		if (dto.getSectionName() != null) section.setSectionName(dto.getSectionName());
+		section.setSectionNumber(dto.getSectionNumber());
+		section.setSectionLengthKm(dto.getSectionLengthKm());
+		section.setPlannedStartDate(dto.getPlannedStartDate());
+		section.setPlannedEndDate(dto.getPlannedEndDate());
+		section.setPriority(dto.getPriority());
+		section.setStringingStatus(dto.getStringingStatus());
+		section.setRemark(dto.getRemark());
+
+		sectionMasterRepository.save(section);
+
+		return ResponseEntity.ok(ApiResponseDto.builder()
+				.success(true)
+				.message("Section updated successfully")
+				.build());
+	}
+
+	@Override
+	public ResponseEntity<ApiResponseDto> deleteSection(UUID sectionId) {
+		SectionMaster section = sectionMasterRepository.findById(sectionId)
+				.orElseThrow(() -> new com.kptl.exception.ResourceNotFoundException("Section not found with id: " + sectionId));
+		section.setDeletedDate(Instant.now());
+		sectionMasterRepository.save(section);
+
+		return ResponseEntity.ok(ApiResponseDto.builder()
+				.success(true)
+				.message("Section deleted successfully")
 				.build());
 	}
 

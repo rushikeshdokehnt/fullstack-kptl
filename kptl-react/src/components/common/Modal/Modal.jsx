@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import "./Modal.css";
 
-export function Modal({ isOpen, onClose, title, subtitle, children }) {
+export function Modal({ isOpen, onClose, title, subtitle, size = "md", children }) {
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e) => {
@@ -15,7 +15,10 @@ export function Modal({ isOpen, onClose, title, subtitle, children }) {
 
   return (
     <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
+      <div
+        className={`modal-dialog ${size === "sm" ? "modal-dialog--sm" : ""}`.trim()}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
           <div>
             {title && <h2 className="modal-title">{title}</h2>}
