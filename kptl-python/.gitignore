@@ -1,0 +1,23 @@
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment variables
+.env
+
+# Testing cache
+.pytest_cache/
+
+# Trained ML models
+models/*.pkl
+models/*.joblib
+
+# MLflow
+mlruns/
+
+# IDE
+.idea/
