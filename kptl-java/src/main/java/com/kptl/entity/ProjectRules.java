@@ -52,16 +52,28 @@ public class ProjectRules extends Auditable {
 	@Builder.Default
 	private Boolean requireSectionErectionForStringing = false;
 
-	// Soft Rules
+	// Soft Rules (Normalized Weights, Total = 100%)
 	@Builder.Default
-	private Integer criticalTowerWeight = 10;
+	private Double criticalPathWeight = 25.0;
 
 	@Builder.Default
-	private Integer nearCompleteSectionWeight = 8;
+	private Double sectionReadinessWeight = 20.0;
 
 	@Builder.Default
-	private Integer nearCompleteThresholdTowers = 3;
+	private Double gangSkillWeight = 15.0;
 
 	@Builder.Default
-	private Boolean preferNearestGang = false;
+	private Double distanceTravelWeight = 10.0;
+
+	@Builder.Default
+	private Double weatherOpportunityWeight = 10.0;
+
+	@Builder.Default
+	private Double historicalProductivityWeight = 8.0;
+
+	@Builder.Default
+	private Double mobilizationCostWeight = 7.0;
+
+	@Builder.Default
+	private Double scheduleStabilityWeight = 5.0;
 }

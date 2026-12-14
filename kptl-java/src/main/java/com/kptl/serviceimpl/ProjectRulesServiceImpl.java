@@ -52,10 +52,14 @@ public class ProjectRulesServiceImpl implements ProjectRulesService {
 		if (dto.getRequireFoundationBeforeErection() != null) rules.setRequireFoundationBeforeErection(dto.getRequireFoundationBeforeErection());
 		if (dto.getRequireSectionErectionForStringing() != null) rules.setRequireSectionErectionForStringing(dto.getRequireSectionErectionForStringing());
 
-		if (dto.getCriticalTowerWeight() != null) rules.setCriticalTowerWeight(dto.getCriticalTowerWeight());
-		if (dto.getNearCompleteSectionWeight() != null) rules.setNearCompleteSectionWeight(dto.getNearCompleteSectionWeight());
-		if (dto.getNearCompleteThresholdTowers() != null) rules.setNearCompleteThresholdTowers(dto.getNearCompleteThresholdTowers());
-		if (dto.getPreferNearestGang() != null) rules.setPreferNearestGang(dto.getPreferNearestGang());
+		if (dto.getCriticalPathWeight() != null) rules.setCriticalPathWeight(dto.getCriticalPathWeight());
+		if (dto.getSectionReadinessWeight() != null) rules.setSectionReadinessWeight(dto.getSectionReadinessWeight());
+		if (dto.getGangSkillWeight() != null) rules.setGangSkillWeight(dto.getGangSkillWeight());
+		if (dto.getDistanceTravelWeight() != null) rules.setDistanceTravelWeight(dto.getDistanceTravelWeight());
+		if (dto.getWeatherOpportunityWeight() != null) rules.setWeatherOpportunityWeight(dto.getWeatherOpportunityWeight());
+		if (dto.getHistoricalProductivityWeight() != null) rules.setHistoricalProductivityWeight(dto.getHistoricalProductivityWeight());
+		if (dto.getMobilizationCostWeight() != null) rules.setMobilizationCostWeight(dto.getMobilizationCostWeight());
+		if (dto.getScheduleStabilityWeight() != null) rules.setScheduleStabilityWeight(dto.getScheduleStabilityWeight());
 
 		projectRulesRepository.save(rules);
 
@@ -75,10 +79,14 @@ public class ProjectRulesServiceImpl implements ProjectRulesService {
 				.requireMaterialAvailable(r.getRequireMaterialAvailable())
 				.requireFoundationBeforeErection(r.getRequireFoundationBeforeErection())
 				.requireSectionErectionForStringing(r.getRequireSectionErectionForStringing())
-				.criticalTowerWeight(r.getCriticalTowerWeight())
-				.nearCompleteSectionWeight(r.getNearCompleteSectionWeight())
-				.nearCompleteThresholdTowers(r.getNearCompleteThresholdTowers())
-				.preferNearestGang(r.getPreferNearestGang())
+				.criticalPathWeight(r.getCriticalPathWeight())
+				.sectionReadinessWeight(r.getSectionReadinessWeight())
+				.gangSkillWeight(r.getGangSkillWeight())
+				.distanceTravelWeight(r.getDistanceTravelWeight())
+				.weatherOpportunityWeight(r.getWeatherOpportunityWeight())
+				.historicalProductivityWeight(r.getHistoricalProductivityWeight())
+				.mobilizationCostWeight(r.getMobilizationCostWeight())
+				.scheduleStabilityWeight(r.getScheduleStabilityWeight())
 				.build();
 	}
 }

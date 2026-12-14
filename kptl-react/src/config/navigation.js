@@ -32,6 +32,11 @@ export const NAVIGATION_GROUPS = [
         permission: "READINESS",
       },
       {
+        id: "ap-to-ap-stringing",
+        label: "AP to AP Stringing",
+        permission: "AP_TO_AP_STRINGING",
+      },
+      {
         id: "role-manage",
         label: "Role Management",
         permission: "ROLE_MANAGE",

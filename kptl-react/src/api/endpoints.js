@@ -42,4 +42,5 @@ export const ENDPOINTS = {
   },
   PROJECT_RULES: "/project-rules",
   READINESS: "/readiness",
+  AP_TO_AP_STRINGING: "/ap-to-ap-stringing",
 };

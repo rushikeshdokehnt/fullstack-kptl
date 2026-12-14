@@ -8,6 +8,7 @@ import { EditIconButton } from "../../../components/common/ActionIcons/ActionIco
 import { useProjectDropdown } from "../../projects/hooks/useProjects";
 import { useSectionDropdown } from "../../sections/hooks/useSections";
 import { useActivityTypeDropdown } from "../../gangs/hooks/useGangs";
+import { useApToApStringing } from "../../stringing/hooks/useStringing";
 import {
   useReadiness,
   useUpdateTowerActivity,
@@ -45,27 +46,17 @@ export function ReadinessPage() {
   const { mutate: updateReadiness, isPending: savingReadiness } = useUpdateTowerReadiness();
   const { mutate: updateActivity, isPending: savingActivity } = useUpdateTowerActivity();
 
-  const pagedData = readinessRes?.data;
-  const towers = pagedData?.content || [];
+  const { data: stringingRes, isLoading: isLoadingStringing } = useApToApStringing({
+    projectId: projectId || undefined,
+    readyOnly: true,
+    page,
+    size: 10,
+    enabled: stageFilter === "SECTIONS",
+  });
 
-  const sectionSummary = Object.values(
-    towers.reduce((acc, t) => {
-      const key = t.sectionId || t.sectionName;
-      if (!acc[key]) {
-        acc[key] = {
-          sectionId: t.sectionId,
-          sectionName: t.sectionName,
-          totalTowers: 0,
-          foundationPending: 0,
-          erectionPending: 0,
-        };
-      }
-      acc[key].totalTowers += 1;
-      if (t.foundationStatus !== "COMPLETED") acc[key].foundationPending += 1;
-      if (t.erectionStatus !== "COMPLETED") acc[key].erectionPending += 1;
-      return acc;
-    }, {})
-  );
+  const pagedData = stageFilter === "SECTIONS" ? stringingRes?.data : readinessRes?.data;
+  const towers = readinessRes?.data?.content || [];
+  const sectionSummary = stringingRes?.data?.content || [];
 
   const openEdit = (t) => {
     setEditingTower(t);
@@ -328,11 +319,11 @@ export function ReadinessPage() {
           </div>
         }
       >
-        {isLoading ? (
+        {isLoading || (stageFilter === "SECTIONS" && isLoadingStringing) ? (
           <p>Loading readiness...</p>
         ) : stageFilter === "SECTIONS" ? (
           sectionSummary.length === 0 ? (
-            <p>No sections found.</p>
+            <p>No sections ready for stringing.</p>
           ) : (
             <div className="table-wrap">
               <table className="data-table">

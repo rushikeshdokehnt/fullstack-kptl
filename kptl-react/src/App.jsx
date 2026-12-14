@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { MainLayout } from "./components/layout/MainLayout";
 import { PermissionGate } from "./components/common/PermissionGate/PermissionGate";
 import { useAuth } from "./context/AuthContext";
@@ -9,74 +9,103 @@ import { VendorManagePage } from "./features/vendors/pages/VendorManagePage";
 import { GangManagePage } from "./features/gangs/pages/GangManagePage";
 import { RuleEnginePage } from "./features/rules/pages/RuleEnginePage";
 import { ReadinessPage } from "./features/readiness/pages/ReadinessPage";
+import { ApToApStringingPage } from "./features/stringing/pages/ApToApStringingPage";
 import { SectionManagePage } from "./features/sections/pages/SectionManagePage";
 import { TowerManagePage } from "./features/towers/pages/TowerManagePage";
 
 export function App() {
   const { isAuthenticated } = useAuth();
-  const [activePage, setActivePage] = useState("project-manage");
+  const location = useLocation();
+  const navigate = useNavigate();
 
   if (!isAuthenticated) {
     return <LoginPage />;
   }
 
-  const renderPage = () => {
-    switch (activePage) {
-      case "section-manage":
-        return (
-          <PermissionGate permission="SECTION_MANAGE">
-            <SectionManagePage />
-          </PermissionGate>
-        );
-      case "tower-manage":
-        return (
-          <PermissionGate permission="TOWER_MANAGE">
-            <TowerManagePage />
-          </PermissionGate>
-        );
-      case "vendor-manage":
-        return (
-          <PermissionGate permission="VENDOR_MANAGE">
-            <VendorManagePage />
-          </PermissionGate>
-        );
-      case "gang-manage":
-        return (
-          <PermissionGate permission="GANG_MANAGE">
-            <GangManagePage />
-          </PermissionGate>
-        );
-      case "rule-engine":
-        return (
-          <PermissionGate permission="RULE_ENGINE">
-            <RuleEnginePage />
-          </PermissionGate>
-        );
-      case "readiness":
-        return (
-          <PermissionGate permission="READINESS">
-            <ReadinessPage />
-          </PermissionGate>
-        );
-      case "role-manage":
-        return (
-          <PermissionGate permission="ROLE_MANAGE">
-            <RoleManagementPage />
-          </PermissionGate>
-        );
-      case "project-manage":
-      default:
-        return (
-          <PermissionGate permission="PROJECT_MANAGE">
-            <ProjectManagePage />
-          </PermissionGate>
-        );
-    }
+  const activePage = location.pathname.replace(/^\//, "") || "project-manage";
+
+  const handleSelectPage = (pageId) => {
+    navigate(`/${pageId}`);
   };
 
   return (
-    <MainLayout activePage={activePage} onSelectPage={setActivePage}>
-      {renderPage()}
+    <MainLayout activePage={activePage} onSelectPage={handleSelectPage}>
+      <Routes>
+        <Route path="/" element={<Navigate to="/project-manage" replace />} />
+        <Route
+          path="/project-manage"
+          element={
+            <PermissionGate permission="PROJECT_MANAGE">
+              <ProjectManagePage />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="/section-manage"
+          element={
+            <PermissionGate permission="SECTION_MANAGE">
+              <SectionManagePage />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="/tower-manage"
+          element={
+            <PermissionGate permission="TOWER_MANAGE">
+              <TowerManagePage />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="/vendor-manage"
+          element={
+            <PermissionGate permission="VENDOR_MANAGE">
+              <VendorManagePage />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="/gang-manage"
+          element={
+            <PermissionGate permission="GANG_MANAGE">
+              <GangManagePage />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="/rule-engine"
+          element={
+            <PermissionGate permission="RULE_ENGINE">
+              <RuleEnginePage />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="/readiness"
+          element={
+            <PermissionGate permission="READINESS">
+              <ReadinessPage />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="/ap-to-ap-stringing"
+          element={
+            <PermissionGate permission="AP_TO_AP_STRINGING">
+              <ApToApStringingPage />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="/role-manage"
+          element={
+            <PermissionGate permission="ROLE_MANAGE">
+              <RoleManagementPage />
+            </PermissionGate>
+          }
+        />
+        <Route path="*" element={<Navigate to="/project-manage" replace />} />
+      </Routes>
     </MainLayout>
   );
 }

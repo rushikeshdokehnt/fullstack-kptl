@@ -25,9 +25,13 @@ public class ProjectRulesDto {
 	private Boolean requireFoundationBeforeErection;
 	private Boolean requireSectionErectionForStringing;
 
-	// Soft Rules
-	private Integer criticalTowerWeight;
-	private Integer nearCompleteSectionWeight;
-	private Integer nearCompleteThresholdTowers;
-	private Boolean preferNearestGang;
+	// Soft Rules (Normalized Weights, Total = 100%)
+	private Double criticalPathWeight;
+	private Double sectionReadinessWeight;
+	private Double gangSkillWeight;
+	private Double distanceTravelWeight;
+	private Double weatherOpportunityWeight;
+	private Double historicalProductivityWeight;
+	private Double mobilizationCostWeight;
+	private Double scheduleStabilityWeight;
 }

@@ -47,6 +47,7 @@ export function AuthProvider({ children }) {
           "GANG_MANAGE",
           "RULE_ENGINE",
           "READINESS",
+          "AP_TO_AP_STRINGING",
           "ROLE_MANAGE",
         ],
       },
@@ -62,6 +63,7 @@ export function AuthProvider({ children }) {
           "GANG_MANAGE",
           "RULE_ENGINE",
           "READINESS",
+          "AP_TO_AP_STRINGING",
           "ROLE_MANAGE",
         ].includes(permission);
       },
