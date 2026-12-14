@@ -75,6 +75,10 @@ public class TowerMaster extends Auditable {
 
     private String materialAvailability;
 
+    private String surveyStatus = "PENDING";
+
+    private Boolean isCritical = false;
+
     @Column(columnDefinition = "TEXT")
     private String remarks;
 }

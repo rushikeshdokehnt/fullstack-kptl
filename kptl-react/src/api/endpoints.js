@@ -40,4 +40,6 @@ export const ENDPOINTS = {
     BY_GANG: "/gang-skills",
     ACTIVITY_TYPES: "/gang-skills/activity-types/dropdown",
   },
+  PROJECT_RULES: "/project-rules",
+  READINESS: "/readiness",
 };

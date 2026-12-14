@@ -45,6 +45,8 @@ export function AuthProvider({ children }) {
           "TOWER_MANAGE",
           "VENDOR_MANAGE",
           "GANG_MANAGE",
+          "RULE_ENGINE",
+          "READINESS",
           "ROLE_MANAGE",
         ],
       },
@@ -58,6 +60,8 @@ export function AuthProvider({ children }) {
           "TOWER_MANAGE",
           "VENDOR_MANAGE",
           "GANG_MANAGE",
+          "RULE_ENGINE",
+          "READINESS",
           "ROLE_MANAGE",
         ].includes(permission);
       },

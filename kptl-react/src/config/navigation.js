@@ -22,6 +22,16 @@ export const NAVIGATION_GROUPS = [
         permission: "GANG_MANAGE",
       },
       {
+        id: "rule-engine",
+        label: "Rule Engine",
+        permission: "RULE_ENGINE",
+      },
+      {
+        id: "readiness",
+        label: "Readiness",
+        permission: "READINESS",
+      },
+      {
         id: "role-manage",
         label: "Role Management",
         permission: "ROLE_MANAGE",

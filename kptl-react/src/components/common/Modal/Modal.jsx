@@ -14,10 +14,9 @@ export function Modal({ isOpen, onClose, title, subtitle, size = "md", children 
   if (!isOpen) return null;
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
+    <div className="modal-backdrop" role="dialog" aria-modal="true">
       <div
         className={`modal-dialog ${size === "sm" ? "modal-dialog--sm" : ""}`.trim()}
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
           <div>

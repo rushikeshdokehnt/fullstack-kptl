@@ -20,6 +20,7 @@ import { INITIAL_TOWER_FORM, buildSectionTowersPayload } from "../utils/towerUti
 
 export function TowerManagePage() {
   const [showForm, setShowForm] = useState(false);
+  const [editingMappingId, setEditingMappingId] = useState(null);
   const [viewingTower, setViewingTower] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [sectionId, setSectionId] = useState("");
@@ -60,23 +61,32 @@ export function TowerManagePage() {
   };
 
   const openEdit = (t) => {
+    setEditingMappingId(t.mappingId);
     setSectionId(t.sectionId || "");
     setTower({
       towerNumber: t.towerNumber || "",
       towerName: t.towerName || "",
       towerType: t.towerType || "",
       towerCategory: t.towerCategory || "",
+      isAnglePoint: Boolean(t.isAnglePoint),
+      anglePointNumber: t.anglePointNumber || "",
+      deviationAngle: t.deviationAngle ?? "",
       routeSequence: t.routeSequence ?? "",
+      latitude: t.latitude ?? "",
+      longitude: t.longitude ?? "",
+      elevationM: t.elevationM ?? "",
       sequenceNumber: t.sequenceNumber ?? "",
       chainageKm: t.chainageKm ?? "",
       towerHeightM: t.towerHeightM ?? "",
       foundationType: t.foundationType || "",
       village: t.village || "",
       district: t.district || "",
-      accessStatus: t.accessStatus || "CLEAR",
-      rowClearanceStatus: t.rowClearanceStatus || "APPROVED",
-      materialAvailability: t.materialAvailability || "AVAILABLE",
+      accessStatus: t.accessStatus || "Clear",
+      rowClearanceStatus: t.rowClearanceStatus || "Approved",
+      materialAvailability: t.materialAvailability || "Available",
       remarks: "",
+      isStartAp: Boolean(t.isStartAp),
+      isEndAp: Boolean(t.isEndAp),
     });
     setShowForm(true);
   };
@@ -254,10 +264,157 @@ export function TowerManagePage() {
                 value={tower.accessStatus}
                 onChange={handleTowerChange}
               >
-                <option value="CLEAR">CLEAR</option>
-                <option value="BLOCKED">BLOCKED</option>
-                <option value="RESTRICTED">RESTRICTED</option>
+                <option value="Clear">Clear</option>
+                <option value="Blocked">Blocked</option>
+                <option value="Restricted">Restricted</option>
               </select>
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="rowClearanceStatus">ROW Clearance</label>
+              <select
+                id="rowClearanceStatus"
+                name="rowClearanceStatus"
+                className="form-select"
+                value={tower.rowClearanceStatus}
+                onChange={handleTowerChange}
+              >
+                <option value="Approved">Approved</option>
+                <option value="Pending">Pending</option>
+                <option value="Blocked">Blocked</option>
+              </select>
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="materialAvailability">Material Availability</label>
+              <select
+                id="materialAvailability"
+                name="materialAvailability"
+                className="form-select"
+                value={tower.materialAvailability}
+                onChange={handleTowerChange}
+              >
+                <option value="Available">Available</option>
+                <option value="Unavailable">Unavailable</option>
+              </select>
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="routeSequence">Route Sequence</label>
+              <input
+                id="routeSequence"
+                name="routeSequence"
+                type="number"
+                className="form-input"
+                value={tower.routeSequence}
+                onChange={handleTowerChange}
+              />
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="anglePointNumber">Angle Point No</label>
+              <input
+                id="anglePointNumber"
+                name="anglePointNumber"
+                className="form-input"
+                value={tower.anglePointNumber}
+                onChange={handleTowerChange}
+              />
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="deviationAngle">Deviation Angle</label>
+              <input
+                id="deviationAngle"
+                name="deviationAngle"
+                type="number"
+                step="0.0001"
+                className="form-input"
+                value={tower.deviationAngle}
+                onChange={handleTowerChange}
+              />
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="latitude">Latitude</label>
+              <input
+                id="latitude"
+                name="latitude"
+                type="number"
+                step="0.0000001"
+                className="form-input"
+                value={tower.latitude}
+                onChange={handleTowerChange}
+              />
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="longitude">Longitude</label>
+              <input
+                id="longitude"
+                name="longitude"
+                type="number"
+                step="0.0000001"
+                className="form-input"
+                value={tower.longitude}
+                onChange={handleTowerChange}
+              />
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="elevationM">Elevation (m)</label>
+              <input
+                id="elevationM"
+                name="elevationM"
+                type="number"
+                step="0.001"
+                className="form-input"
+                value={tower.elevationM}
+                onChange={handleTowerChange}
+              />
+            </div>
+
+            <div className="form-field form-field--full">
+              <div style={{ display: "flex", gap: "20px", flexWrap: "wrap", paddingTop: "4px" }}>
+                <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px" }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(tower.isAnglePoint)}
+                    disabled={Boolean(editingMappingId)}
+                    onChange={(e) => setTower((p) => ({ ...p, isAnglePoint: e.target.checked }))}
+                  />
+                  <span>Angle Point</span>
+                </label>
+                <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px" }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(tower.isStartAp)}
+                    disabled={Boolean(editingMappingId)}
+                    onChange={(e) => setTower((p) => ({ ...p, isStartAp: e.target.checked }))}
+                  />
+                  <span>Start AP</span>
+                </label>
+                <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px" }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(tower.isEndAp)}
+                    disabled={Boolean(editingMappingId)}
+                    onChange={(e) => setTower((p) => ({ ...p, isEndAp: e.target.checked }))}
+                  />
+                  <span>End AP</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="form-field form-field--full">
+              <label className="form-label" htmlFor="remarks">Remarks</label>
+              <input
+                id="remarks"
+                name="remarks"
+                className="form-input"
+                value={tower.remarks}
+                onChange={handleTowerChange}
+              />
             </div>
           </div>
 
@@ -361,7 +518,17 @@ export function TowerManagePage() {
                 </option>
               ))}
             </select>
-            {!showForm && <Button onClick={() => setShowForm(true)}>+ Add Tower</Button>}
+            {!showForm && (
+              <Button
+                onClick={() => {
+                  setEditingMappingId(null);
+                  setTower(INITIAL_TOWER_FORM);
+                  setShowForm(true);
+                }}
+              >
+                + Add Tower
+              </Button>
+            )}
           </div>
         }
       >

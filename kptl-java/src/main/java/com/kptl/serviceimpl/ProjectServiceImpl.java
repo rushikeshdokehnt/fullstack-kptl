@@ -27,6 +27,7 @@ import com.kptl.response.dto.PagedResponseDto;
 import com.kptl.response.dto.ProjectDropdownDto;
 import com.kptl.response.dto.ProjectResponseDto;
 import com.kptl.response.dto.VendorDropdownDto;
+import com.kptl.service.ProjectRulesService;
 import com.kptl.service.ProjectService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -45,6 +46,8 @@ public class ProjectServiceImpl implements ProjectService {
 	private final ProjectVendorRepository projectVendorRepository;
 
 	private final VendorMasterRepository vendorMasterRepository;
+
+	private final ProjectRulesService projectRulesService;
 	
 	@Override
 	public ResponseEntity<ApiResponseDto> addProject(
@@ -64,6 +67,9 @@ public class ProjectServiceImpl implements ProjectService {
 
 	    ProjectMaster savedProject = projectMasterRepository.save(projectMaster);
 	    syncProjectVendors(savedProject, addProjectDto.getVendorIds());
+	    if (addProjectDto.getRules() != null) {
+	        projectRulesService.saveOrUpdateRules(savedProject.getProjectId(), addProjectDto.getRules());
+	    }
 
 	    ApiResponseDto response = ApiResponseDto.builder()
 	            .success(true)

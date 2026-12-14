@@ -6,6 +6,7 @@ public enum ActivityType {
     BACKFILLING,
     CURING,
     TOWER_ERECTION,
+    STRINGING,
     INSPECTION,
     EARTHING
 }

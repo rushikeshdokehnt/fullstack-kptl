@@ -7,6 +7,8 @@ import { ProjectManagePage } from "./features/projects/pages/ProjectManagePage";
 import { RoleManagementPage } from "./features/roles/pages/RoleManagementPage";
 import { VendorManagePage } from "./features/vendors/pages/VendorManagePage";
 import { GangManagePage } from "./features/gangs/pages/GangManagePage";
+import { RuleEnginePage } from "./features/rules/pages/RuleEnginePage";
+import { ReadinessPage } from "./features/readiness/pages/ReadinessPage";
 import { SectionManagePage } from "./features/sections/pages/SectionManagePage";
 import { TowerManagePage } from "./features/towers/pages/TowerManagePage";
 
@@ -42,6 +44,18 @@ export function App() {
         return (
           <PermissionGate permission="GANG_MANAGE">
             <GangManagePage />
+          </PermissionGate>
+        );
+      case "rule-engine":
+        return (
+          <PermissionGate permission="RULE_ENGINE">
+            <RuleEnginePage />
+          </PermissionGate>
+        );
+      case "readiness":
+        return (
+          <PermissionGate permission="READINESS">
+            <ReadinessPage />
           </PermissionGate>
         );
       case "role-manage":

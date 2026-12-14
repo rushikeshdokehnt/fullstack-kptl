@@ -17,6 +17,8 @@ public interface SectionTowerRepository extends JpaRepository<SectionTower, UUID
 
 	Page<SectionTower> findBySectionMasterSectionIdAndDeletedDateIsNull(UUID sectionId, Pageable pageable);
 
+	Page<SectionTower> findBySectionMasterProjectMasterProjectIdAndDeletedDateIsNull(UUID projectId, Pageable pageable);
+
 	List<SectionTower> findBySectionMasterSectionIdAndDeletedDateIsNull(UUID sectionId);
 
 }

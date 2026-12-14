@@ -36,4 +36,6 @@ public class AddProjectDto {
 	private String projectStatus;
 
 	private List<UUID> vendorIds;
+
+	private ProjectRulesDto rules;
 }

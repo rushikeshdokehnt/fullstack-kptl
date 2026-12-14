@@ -13,6 +13,7 @@ import {
 import { SectionManagePage } from "../../sections/pages/SectionManagePage";
 import { TowerManagePage } from "../../towers/pages/TowerManagePage";
 import { useVendorDropdown } from "../../vendors/hooks/useVendors";
+import { DEFAULT_PROJECT_RULES, HARD_RULE_OPTIONS } from "../../rules/utils/ruleUtils";
 import {
   useAddProject,
   useDeleteProject,
@@ -33,7 +34,7 @@ export function ProjectManagePage() {
   const [viewingProject, setViewingProject] = useState(null);
   const [editingProjectId, setEditingProjectId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [form, setForm] = useState(INITIAL_PROJECT_FORM);
+  const [form, setForm] = useState({ ...INITIAL_PROJECT_FORM, rules: DEFAULT_PROJECT_RULES });
   const [page, setPage] = useState(0);
   const [feedback, setFeedback] = useState(null);
 
@@ -65,7 +66,7 @@ export function ProjectManagePage() {
 
   const openAdd = () => {
     setEditingProjectId(null);
-    setForm(INITIAL_PROJECT_FORM);
+    setForm({ ...INITIAL_PROJECT_FORM, rules: DEFAULT_PROJECT_RULES });
     setShowForm(true);
   };
 
@@ -341,6 +342,48 @@ export function ProjectManagePage() {
                     onChange={handleChange}
                   />
                 </div>
+
+                {!editingProjectId && (
+                  <div className="form-field form-field--full">
+                    <label className="form-label">Project Hard Rules (Optional — editable later in Rule Engine)</label>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "10px",
+                        padding: "10px 12px",
+                        border: "1px solid var(--border-color)",
+                        borderRadius: "var(--radius-sm)",
+                        backgroundColor: "var(--bg-canvas)",
+                      }}
+                    >
+                      {HARD_RULE_OPTIONS.map((opt) => (
+                        <label
+                          key={opt.key}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            fontSize: "12.5px",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={Boolean(form.rules?.[opt.key])}
+                            onChange={(e) =>
+                              setForm((prev) => ({
+                                ...prev,
+                                rules: { ...(prev.rules || DEFAULT_PROJECT_RULES), [opt.key]: e.target.checked },
+                              }))
+                            }
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="form-actions">
