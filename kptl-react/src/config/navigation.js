@@ -27,6 +27,16 @@ export const NAVIGATION_GROUPS = [
         permission: "RULE_ENGINE",
       },
       {
+        id: "seven-day-plan",
+        label: "7-Day Plan",
+        permission: "RULE_ENGINE",
+      },
+      {
+        id: "tower-map-dashboard",
+        label: "Tower Map",
+        permission: "PROJECT_MANAGE",
+      },
+      {
         id: "readiness",
         label: "Readiness",
         permission: "READINESS",

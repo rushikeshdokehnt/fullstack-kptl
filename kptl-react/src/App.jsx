@@ -8,6 +8,8 @@ import { RoleManagementPage } from "./features/roles/pages/RoleManagementPage";
 import { VendorManagePage } from "./features/vendors/pages/VendorManagePage";
 import { GangManagePage } from "./features/gangs/pages/GangManagePage";
 import { RuleEnginePage } from "./features/rules/pages/RuleEnginePage";
+import { SevenDayPlanPage } from "./features/planning/pages/SevenDayPlanPage";
+import { TowerMapDashboardPage } from "./features/dashboard/pages/TowerMapDashboardPage";
 import { ReadinessPage } from "./features/readiness/pages/ReadinessPage";
 import { ApToApStringingPage } from "./features/stringing/pages/ApToApStringingPage";
 import { SectionManagePage } from "./features/sections/pages/SectionManagePage";
@@ -77,6 +79,22 @@ export function App() {
           element={
             <PermissionGate permission="RULE_ENGINE">
               <RuleEnginePage />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="/seven-day-plan"
+          element={
+            <PermissionGate permission="RULE_ENGINE">
+              <SevenDayPlanPage />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="/tower-map-dashboard"
+          element={
+            <PermissionGate permission="PROJECT_MANAGE">
+              <TowerMapDashboardPage />
             </PermissionGate>
           }
         />
