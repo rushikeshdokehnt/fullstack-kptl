@@ -43,13 +43,17 @@ function getTowerIcon(status) {
   });
 }
 
-function FitBounds({ positions }) {
+function FitBounds({ positions, focusCoords }) {
   const map = useMap();
   useEffect(() => {
+    if (focusCoords) {
+      map.setView(focusCoords, 11, { animate: true });
+      return;
+    }
     if (positions.length > 0) {
       map.fitBounds(positions, { padding: [40, 40], maxZoom: 14 });
     }
-  }, [map, positions]);
+  }, [map, positions, focusCoords]);
   return null;
 }
 
@@ -57,22 +61,20 @@ export function TowerMapDashboardPage() {
   const [selectedProjectId, setSelectedProjectId] = useState("");
   const [towers, setTowers] = useState([]);
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [focusCoords, setFocusCoords] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const { data: projectsRes } = useProjectDropdown();
   const projectOptions = projectsRes?.data || [];
 
   useEffect(() => {
-    if (!selectedProjectId && projectOptions.length > 0) {
-      setSelectedProjectId(projectOptions[0].projectId);
-    }
-  }, [projectOptions, selectedProjectId]);
-
-  useEffect(() => {
-    if (!selectedProjectId) return;
     setLoading(true);
+    const url = selectedProjectId
+      ? `/dashboard/towers?projectId=${selectedProjectId}`
+      : "/dashboard/towers";
     apiClient
-      .get(`/dashboard/towers?projectId=${selectedProjectId}`)
+      .get(url)
       .then((res) => {
         const list = res?.data?.data ?? res?.data ?? [];
         setTowers(Array.isArray(list) ? list : []);
@@ -81,10 +83,45 @@ export function TowerMapDashboardPage() {
       .finally(() => setLoading(false));
   }, [selectedProjectId]);
 
-  const filteredTowers =
-    statusFilter === "ALL" ? towers : towers.filter((t) => t.status === statusFilter);
+  const filteredTowers = towers.filter((t) => {
+    const matchesStatus = statusFilter === "ALL" || t.status === statusFilter;
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      (t.towerNumber || "").toLowerCase().includes(q) ||
+      (t.towerName || "").toLowerCase().includes(q) ||
+      (t.remarks || "").toLowerCase().includes(q);
+    return matchesStatus && matchesSearch;
+  });
   const positions = filteredTowers.map((t) => [Number(t.latitude), Number(t.longitude)]);
   const center = positions[0] || [20.5937, 78.9629];
+
+  const linesByProject = filteredTowers.reduce((acc, t) => {
+    const pid = t.projectId || "default";
+    if (!acc[pid]) acc[pid] = [];
+    acc[pid].push([Number(t.latitude), Number(t.longitude)]);
+    return acc;
+  }, {});
+
+  const handleLocationSearch = async (e) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) {
+      setFocusCoords(null);
+      return;
+    }
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`
+      );
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        setFocusCoords([Number(data[0].lat), Number(data[0].lon)]);
+      }
+    } catch {
+      // Ignore geocoding errors and keep tower filter active
+    }
+  };
 
   return (
     <div className="stack-gap">
@@ -99,19 +136,54 @@ export function TowerMapDashboardPage() {
         title="Transmission Line Map"
         className="ui-card--fill"
         action={
-          <select
-            className="form-select table-filter-select"
-            aria-label="Select project for map"
-            value={selectedProjectId}
-            onChange={(e) => setSelectedProjectId(e.target.value)}
+          <form
+            onSubmit={handleLocationSearch}
+            style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "nowrap" }}
           >
-            <option value="">Select Project</option>
-            {projectOptions.map((p) => (
-              <option key={p.projectId} value={p.projectId}>
-                {p.projectName}
-              </option>
-            ))}
-          </select>
+            <select
+              className="form-select table-filter-select"
+              aria-label="Select project for map"
+              value={selectedProjectId}
+              onChange={(e) => {
+                setSelectedProjectId(e.target.value);
+                setFocusCoords(null);
+              }}
+            >
+              <option value="">All Projects</option>
+              {projectOptions.map((p) => (
+                <option key={p.projectId} value={p.projectId}>
+                  {p.projectName}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              className="form-input"
+              placeholder="Search city / location / tower..."
+              aria-label="Search city, location, or tower"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                if (!e.target.value.trim()) setFocusCoords(null);
+              }}
+              style={{ minWidth: "220px" }}
+            />
+            <button
+              type="submit"
+              style={{
+                padding: "8px 14px",
+                borderRadius: "6px",
+                border: "none",
+                background: "#2563eb",
+                color: "#fff",
+                fontWeight: 600,
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+              }}
+            >
+              Go
+            </button>
+          </form>
         }
       >
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "12px", fontSize: "12px", alignItems: "center" }}>
@@ -166,10 +238,17 @@ export function TowerMapDashboardPage() {
                 </LayersControl.BaseLayer>
               </LayersControl>
 
-              <FitBounds positions={positions} />
+              <FitBounds positions={positions} focusCoords={focusCoords} />
 
-              {positions.length > 1 && (
-                <Polyline positions={positions} pathOptions={{ color: "#2563eb", weight: 3, dashArray: "6 4" }} />
+              {Object.entries(linesByProject).map(
+                ([pid, pts]) =>
+                  pts.length > 1 && (
+                    <Polyline
+                      key={pid}
+                      positions={pts}
+                      pathOptions={{ color: "#2563eb", weight: 3, dashArray: "6 4" }}
+                    />
+                  )
               )}
 
               {filteredTowers.map((t) => (

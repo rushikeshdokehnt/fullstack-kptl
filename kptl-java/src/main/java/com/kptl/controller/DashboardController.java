@@ -21,7 +21,8 @@ public class DashboardController {
     private final DashboardService dashboardService;
 
     @GetMapping("/towers")
-    public ResponseEntity<ApiResponseDto> getProjectTowersForMap(@RequestParam UUID projectId) {
+    public ResponseEntity<ApiResponseDto> getProjectTowersForMap(
+            @RequestParam(required = false) UUID projectId) {
         return dashboardService.getProjectTowersForMap(projectId);
     }
 }

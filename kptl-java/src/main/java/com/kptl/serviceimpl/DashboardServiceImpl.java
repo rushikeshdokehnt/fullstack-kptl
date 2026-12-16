@@ -28,8 +28,9 @@ public class DashboardServiceImpl implements DashboardService {
     public ResponseEntity<ApiResponseDto> getProjectTowersForMap(UUID projectId) {
         List<TowerMaster> towers = towerMasterRepository.findAll().stream()
                 .filter(t -> t.getDeletedDate() == null
-                        && t.getProjectMaster() != null
-                        && projectId.equals(t.getProjectMaster().getProjectId()))
+                        && (projectId == null
+                        || (t.getProjectMaster() != null
+                        && projectId.equals(t.getProjectMaster().getProjectId()))))
                 .toList();
 
         List<Map<String, Object>> result = towers.stream()
@@ -37,6 +38,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .map(t -> {
                     Map<String, Object> m = new HashMap<>();
                     m.put("towerId", t.getTowerId());
+                    m.put("projectId", t.getProjectMaster() != null ? t.getProjectMaster().getProjectId() : null);
                     m.put("towerNumber", t.getTowerNumber());
                     m.put("towerName", t.getTowerName());
                     m.put("latitude", t.getLatitude());

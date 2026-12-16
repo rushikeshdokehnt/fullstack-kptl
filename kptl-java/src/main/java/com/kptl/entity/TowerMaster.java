@@ -81,4 +81,17 @@ public class TowerMaster extends Auditable {
 
     @Column(columnDefinition = "TEXT")
     private String remarks;
+
+    private String soilType;
+
+    @Column(precision = 10, scale = 3)
+    private BigDecimal spanM;
+
+    private String locationCharacteristics;
+
+    private String windZone;
+
+    private String terrainType;
+
+    private String coastalType;
 }

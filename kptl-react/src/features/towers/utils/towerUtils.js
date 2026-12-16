@@ -19,13 +19,20 @@ export const INITIAL_TOWER_FORM = {
   rowClearanceStatus: "Approved",
   materialAvailability: "Available",
   remarks: "",
+  soilType: "",
+  spanM: "",
+  locationCharacteristics: "",
+  windZone: "",
+  terrainType: "",
+  coastalType: "Non-Coastal",
   sequenceNumber: "",
   isStartAp: false,
   isEndAp: false,
 };
 
-export function buildSectionTowersPayload(sectionId, tower) {
+export function buildSectionTowersPayload(projectId, sectionId, tower) {
   return {
+    projectId: projectId || null,
     sectionId,
     towers: [
       {
@@ -39,6 +46,7 @@ export function buildSectionTowersPayload(sectionId, tower) {
         elevationM: tower.elevationM ? Number(tower.elevationM) : null,
         chainageKm: tower.chainageKm ? Number(tower.chainageKm) : null,
         towerHeightM: tower.towerHeightM ? Number(tower.towerHeightM) : null,
+        spanM: tower.spanM ? Number(tower.spanM) : null,
         sequenceNumber: tower.sequenceNumber ? Number(tower.sequenceNumber) : null,
         isStartAp: Boolean(tower.isStartAp),
         isEndAp: Boolean(tower.isEndAp),

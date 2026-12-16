@@ -15,6 +15,14 @@ export const ENDPOINTS = {
   TOWERS: {
     ADD_SECTION_TOWERS: "/add-section-towers",
     LIST: "/section-towers",
+    TEMPLATE: "/section-towers/template",
+    IMPORT: "/section-towers/import",
+  },
+  TOWER_STOCK: {
+    BASE: "/tower-stock",
+    LOOKUPS: "/tower-stock/lookups",
+    TEMPLATE: "/tower-stock/template",
+    IMPORT: "/tower-stock/import",
   },
   RBAC: {
     ROLE_LIST: "/rbac/role-list",

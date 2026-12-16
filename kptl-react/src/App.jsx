@@ -14,6 +14,7 @@ import { ReadinessPage } from "./features/readiness/pages/ReadinessPage";
 import { ApToApStringingPage } from "./features/stringing/pages/ApToApStringingPage";
 import { SectionManagePage } from "./features/sections/pages/SectionManagePage";
 import { TowerManagePage } from "./features/towers/pages/TowerManagePage";
+import TowerStockPage from "./features/towers/pages/TowerStockPage";
 
 export function App() {
   const { isAuthenticated } = useAuth();
@@ -55,6 +56,14 @@ export function App() {
           element={
             <PermissionGate permission="TOWER_MANAGE">
               <TowerManagePage />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="/tower-stock"
+          element={
+            <PermissionGate permission="TOWER_MANAGE">
+              <TowerStockPage />
             </PermissionGate>
           }
         />

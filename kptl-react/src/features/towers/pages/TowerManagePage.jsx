@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { apiClient } from "../../../api/apiClient";
+import { ENDPOINTS } from "../../../api/endpoints";
+import { towerService } from "../service/towerService";
 import { Card } from "../../../components/common/Card/Card";
 import { Button } from "../../../components/common/Button/Button";
 import { Modal } from "../../../components/common/Modal/Modal";
@@ -23,14 +26,34 @@ export function TowerManagePage() {
   const [editingMappingId, setEditingMappingId] = useState(null);
   const [viewingTower, setViewingTower] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [projectId, setProjectId] = useState("");
+  const [projects, setProjects] = useState([]);
   const [sectionId, setSectionId] = useState("");
   const [filterSectionId, setFilterSectionId] = useState("");
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importProjectId, setImportProjectId] = useState("");
+  const [importSectionId, setImportSectionId] = useState("");
+  const [importFile, setImportFile] = useState(null);
+  const [importing, setImporting] = useState(false);
   const [page, setPage] = useState(0);
   const [tower, setTower] = useState(INITIAL_TOWER_FORM);
   const [feedback, setFeedback] = useState(null);
 
-  const { data: sectionDropdownRes } = useSectionDropdown();
+  useEffect(() => {
+    apiClient
+      .get(ENDPOINTS.PROJECTS.DROPDOWN)
+      .then((res) => {
+        const list = res?.data?.content || res?.data || [];
+        setProjects(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {});
+  }, []);
+
+  const { data: sectionDropdownRes } = useSectionDropdown(projectId || undefined);
   const sectionOptions = sectionDropdownRes?.data || [];
+
+  const { data: importSectionDropdownRes } = useSectionDropdown(importProjectId || undefined);
+  const importSectionOptions = importSectionDropdownRes?.data || [];
 
   const { mutate: addTower, isPending: adding } = useAddSectionTowers();
   const { mutate: deleteTower, isPending: deleting } = useDeleteSectionTower();
@@ -50,7 +73,7 @@ export function TowerManagePage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    addTower(buildSectionTowersPayload(sectionId, tower), {
+    addTower(buildSectionTowersPayload(projectId, sectionId, tower), {
       onSuccess: () => {
         setTower(INITIAL_TOWER_FORM);
         setShowForm(false);
@@ -121,6 +144,28 @@ export function TowerManagePage() {
         <form onSubmit={handleSubmit}>
           <div className="form-grid">
             <div className="form-field">
+              <label className="form-label" htmlFor="projectId">Project *</label>
+              <select
+                id="projectId"
+                name="projectId"
+                className="form-select"
+                value={projectId}
+                onChange={(e) => {
+                  setProjectId(e.target.value);
+                  setSectionId("");
+                }}
+                required
+              >
+                <option value="">Select Project</option>
+                {projects.map((p) => (
+                  <option key={p.projectId} value={p.projectId}>
+                    {p.projectName}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="form-field">
               <label className="form-label" htmlFor="sectionId">Section *</label>
               <select
                 id="sectionId"
@@ -128,9 +173,12 @@ export function TowerManagePage() {
                 className="form-select"
                 value={sectionId}
                 onChange={(e) => setSectionId(e.target.value)}
+                disabled={!projectId}
                 required
               >
-                <option value="">Select Section</option>
+                <option value="">
+                  {projectId ? "Select Section" : "Select a Project first"}
+                </option>
                 {sectionOptions.map((s) => (
                   <option key={s.sectionId} value={s.sectionId}>
                     {s.sectionName}
@@ -519,15 +567,53 @@ export function TowerManagePage() {
               ))}
             </select>
             {!showForm && (
-              <Button
-                onClick={() => {
-                  setEditingMappingId(null);
-                  setTower(INITIAL_TOWER_FORM);
-                  setShowForm(true);
-                }}
-              >
-                + Add Tower
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={async () => {
+                    try {
+                      const blob = await towerService.downloadTemplate();
+                      const url = window.URL.createObjectURL(blob);
+                      const link = document.createElement("a");
+                      link.href = url;
+                      link.setAttribute("download", "section_towers_template.xlsx");
+                      document.body.appendChild(link);
+                      link.click();
+                      link.remove();
+                      window.URL.revokeObjectURL(url);
+                    } catch (err) {
+                      setFeedback({
+                        type: "error",
+                        message: err.message || "Failed to download template",
+                      });
+                    }
+                  }}
+                >
+                  Download Template
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setImportProjectId(projectId || "");
+                    setImportSectionId("");
+                    setImportFile(null);
+                    setShowImportModal(true);
+                  }}
+                >
+                  Bulk Import
+                </Button>
+                <Button
+                  onClick={() => {
+                    setEditingMappingId(null);
+                    setTower(INITIAL_TOWER_FORM);
+                    setShowForm(true);
+                  }}
+                >
+                  + Add Tower
+                </Button>
+              </>
             )}
           </div>
         }
@@ -584,6 +670,114 @@ export function TowerManagePage() {
           </>
         )}
       </Card>
+
+      {showImportModal && (
+        <Modal
+          isOpen={showImportModal}
+          title="Bulk Import Section Towers"
+          onClose={() => setShowImportModal(false)}
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!importProjectId || !importSectionId || !importFile) {
+                setFeedback({
+                  type: "error",
+                  message: "Please select Project, Section, and an Excel/CSV file.",
+                });
+                return;
+              }
+              setImporting(true);
+              try {
+                const res = await towerService.bulkImport(
+                  importProjectId,
+                  importSectionId,
+                  importFile
+                );
+                setShowImportModal(false);
+                setFeedback({
+                  type: "success",
+                  message: res?.message || "Towers imported successfully.",
+                });
+              } catch (err) {
+                setFeedback({
+                  type: "error",
+                  message: err?.message || "Bulk import failed. All changes rolled back.",
+                });
+              } finally {
+                setImporting(false);
+              }
+            }}
+            style={{ display: "flex", flexDirection: "column", gap: "14px" }}
+          >
+            <div>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 600, marginBottom: "4px" }}>
+                1. Project *
+              </label>
+              <select
+                required
+                value={importProjectId}
+                onChange={(e) => {
+                  setImportProjectId(e.target.value);
+                  setImportSectionId("");
+                }}
+                style={{ width: "100%", padding: "8px 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+              >
+                <option value="">Select Project</option>
+                {projects.map((p) => (
+                  <option key={p.projectId} value={p.projectId}>
+                    {p.projectName}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 600, marginBottom: "4px" }}>
+                2. Section *
+              </label>
+              <select
+                required
+                disabled={!importProjectId}
+                value={importSectionId}
+                onChange={(e) => setImportSectionId(e.target.value)}
+                style={{ width: "100%", padding: "8px 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+              >
+                <option value="">
+                  {importProjectId ? "Select Section" : "Select a Project first"}
+                </option>
+                {importSectionOptions.map((s) => (
+                  <option key={s.sectionId} value={s.sectionId}>
+                    {s.sectionName}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 600, marginBottom: "4px" }}>
+                3. Excel / CSV File (.xlsx, .csv) *
+              </label>
+              <input
+                type="file"
+                accept=".xlsx,.csv"
+                required
+                onChange={(e) => setImportFile(e.target.files?.[0] || null)}
+                style={{ width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+              />
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "8px" }}>
+              <Button type="button" variant="secondary" onClick={() => setShowImportModal(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" disabled={importing}>
+                {importing ? "Importing..." : "Start Import"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }

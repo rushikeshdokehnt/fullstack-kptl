@@ -37,6 +37,16 @@ export const NAVIGATION_GROUPS = [
         permission: "PROJECT_MANAGE",
       },
       {
+        id: "tower-manage",
+        label: "Tower Manage",
+        permission: "TOWER_MANAGE",
+      },
+      {
+        id: "tower-stock",
+        label: "Tower Stock",
+        permission: "TOWER_MANAGE",
+      },
+      {
         id: "readiness",
         label: "Readiness",
         permission: "READINESS",

@@ -2,7 +2,9 @@ package com.kptl.controller;
 
 import java.util.UUID;
 
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -47,5 +49,19 @@ public class SectionTowerController {
 	@DeleteMapping("/section-towers/{mappingId}")
 	public ResponseEntity<ApiResponseDto> deleteSectionTower(@PathVariable UUID mappingId) {
 		return sectionTowerService.deleteSectionTower(mappingId);
+	}
+
+	@GetMapping("/section-towers/template")
+	public ResponseEntity<byte[]> downloadTowerTemplate() {
+		return sectionTowerService.downloadTowerTemplate();
+	}
+
+	@PostMapping(value = "/section-towers/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	public ResponseEntity<ApiResponseDto> bulkImportSectionTowers(
+			HttpServletRequest request,
+			@RequestParam UUID projectId,
+			@RequestParam UUID sectionId,
+			@RequestParam("file") MultipartFile file) {
+		return sectionTowerService.bulkImportSectionTowers(request, projectId, sectionId, file);
 	}
 }

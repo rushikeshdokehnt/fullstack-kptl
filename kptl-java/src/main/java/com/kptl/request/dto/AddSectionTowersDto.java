@@ -11,6 +11,8 @@ import lombok.Setter;
 @Getter
 public class AddSectionTowersDto {
 
+	private UUID projectId;
+
 	private UUID sectionId;
 
 	private List<SectionTowerItemDto> towers;
@@ -38,6 +40,13 @@ public class AddSectionTowersDto {
 		private String rowClearanceStatus;
 		private String materialAvailability;
 		private String remarks;
+
+		private String soilType;
+		private BigDecimal spanM;
+		private String locationCharacteristics;
+		private String windZone;
+		private String terrainType;
+		private String coastalType;
 
 		private Integer sequenceNumber;
 		private Boolean isStartAp;
