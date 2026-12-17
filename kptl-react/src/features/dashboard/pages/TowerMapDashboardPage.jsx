@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { LayersControl, MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
+import { GeoJSON, LayersControl, MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { apiClient } from "../../../api/apiClient";
 import { Card } from "../../../components/common/Card/Card";
 import { useProjectDropdown } from "../../projects/hooks/useProjects";
@@ -43,9 +43,21 @@ function getTowerIcon(status) {
   });
 }
 
-function FitBounds({ positions, focusCoords }) {
+function FitBounds({ positions, focusCoords, boundaryGeoJson, boundaryKey }) {
   const map = useMap();
+  const posKey = `${positions.length}:${positions[0]?.join(",") || ""}:${positions[positions.length - 1]?.join(",") || ""}`;
   useEffect(() => {
+    if (boundaryGeoJson) {
+      try {
+        const bounds = L.geoJSON(boundaryGeoJson).getBounds();
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [30, 30] });
+          return;
+        }
+      } catch {
+        // Fallback to focusCoords/positions
+      }
+    }
     if (focusCoords) {
       map.setView(focusCoords, 11, { animate: true });
       return;
@@ -53,11 +65,41 @@ function FitBounds({ positions, focusCoords }) {
     if (positions.length > 0) {
       map.fitBounds(positions, { padding: [40, 40], maxZoom: 14 });
     }
-  }, [map, positions, focusCoords]);
+  }, [map, posKey, focusCoords, boundaryKey]);
   return null;
 }
 
+function ZoomWatcher({ onZoomChange }) {
+  const map = useMapEvents({
+    zoomend: () => onZoomChange(map.getZoom()),
+  });
+  useEffect(() => {
+    onZoomChange(map.getZoom());
+  }, [map, onZoomChange]);
+  return null;
+}
+
+function getGangIcon() {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26">
+      <circle cx="13" cy="13" r="11" fill="#7c3aed" stroke="#ffffff" stroke-width="2"/>
+      <text x="13" y="17" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">G</text>
+    </svg>
+  `;
+  return L.divIcon({
+    html: svg,
+    className: "",
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
+    popupAnchor: [0, -13],
+  });
+}
+
 export function TowerMapDashboardPage() {
+  const [zoom, setZoom] = useState(6);
+  const [gangs, setGangs] = useState([]);
+  const [boundaryGeoJson, setBoundaryGeoJson] = useState(null);
+  const [boundaryKey, setBoundaryKey] = useState(0);
   const [selectedProjectId, setSelectedProjectId] = useState("");
   const [towers, setTowers] = useState([]);
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -73,6 +115,16 @@ export function TowerMapDashboardPage() {
     const url = selectedProjectId
       ? `/dashboard/towers?projectId=${selectedProjectId}`
       : "/dashboard/towers";
+    const gangUrl = selectedProjectId
+      ? `/dashboard/gangs?projectId=${selectedProjectId}`
+      : "/dashboard/gangs";
+    apiClient
+      .get(gangUrl)
+      .then((res) => {
+        const list = res?.data ?? [];
+        setGangs(Array.isArray(list) ? list : []);
+      })
+      .catch(() => setGangs([]));
     apiClient
       .get(url)
       .then((res) => {
@@ -112,9 +164,21 @@ export function TowerMapDashboardPage() {
     }
     try {
       const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`
+        `https://nominatim.openstreetmap.org/search?format=json&limit=5&polygon_geojson=1&q=${encodeURIComponent(q)}`
       );
       const data = await res.json();
+      const polyMatch = Array.isArray(data)
+        ? data.find(
+            (d) =>
+              d.geojson?.type === "Polygon" || d.geojson?.type === "MultiPolygon"
+          )
+        : null;
+      if (polyMatch?.geojson) {
+        setBoundaryGeoJson(polyMatch.geojson);
+        setBoundaryKey((k) => k + 1);
+      } else {
+        setBoundaryGeoJson(null);
+      }
       if (Array.isArray(data) && data.length > 0) {
         setFocusCoords([Number(data[0].lat), Number(data[0].lon)]);
       }
@@ -228,7 +292,7 @@ export function TowerMapDashboardPage() {
           <p>Loading towers...</p>
         ) : (
           <div style={{ height: "520px", width: "100%", borderRadius: "8px", overflow: "hidden" }}>
-            <MapContainer center={center} zoom={positions.length ? 11 : 5} style={{ height: "100%", width: "100%" }}>
+            <MapContainer center={center} zoom={positions.length ? 11 : 5} scrollWheelZoom={true} style={{ height: "100%", width: "100%" }}>
               <LayersControl position="topright">
                 <LayersControl.BaseLayer checked name="Street Map">
                   <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
@@ -238,7 +302,20 @@ export function TowerMapDashboardPage() {
                 </LayersControl.BaseLayer>
               </LayersControl>
 
-              <FitBounds positions={positions} focusCoords={focusCoords} />
+              <FitBounds
+                positions={positions}
+                focusCoords={focusCoords}
+                boundaryGeoJson={boundaryGeoJson}
+                boundaryKey={boundaryKey}
+              />
+
+              {boundaryGeoJson && (
+                <GeoJSON
+                  key={boundaryKey}
+                  data={boundaryGeoJson}
+                  style={{ color: "#6d28d9", weight: 2, fillColor: "#6d28d9", fillOpacity: 0.06 }}
+                />
+              )}
 
               {Object.entries(linesByProject).map(
                 ([pid, pts]) =>
@@ -251,18 +328,40 @@ export function TowerMapDashboardPage() {
                   )
               )}
 
-              {filteredTowers.map((t) => (
+              <ZoomWatcher onZoomChange={setZoom} />
+              {filteredTowers
+                .filter((_, idx) => {
+                  const step = zoom < 9 ? 20 : zoom < 11 ? 8 : zoom < 13 ? 3 : 1;
+                  return idx % step === 0;
+                })
+                .map((t) => (
+                  <Marker
+                    key={t.towerId}
+                    position={[Number(t.latitude), Number(t.longitude)]}
+                    icon={getTowerIcon(t.status)}
+                  >
+                    <Popup>
+                      <div style={{ fontSize: "12px" }}>
+                        <strong>{t.towerNumber || t.towerName}</strong>
+                        <div>Status: {STATUS_META[t.status]?.label || t.status}</div>
+                        <div>Lat: {t.latitude}, Lng: {t.longitude}</div>
+                        {t.remarks && <div>Remarks: {t.remarks}</div>}
+                      </div>
+                    </Popup>
+                  </Marker>
+                ))}
+              {gangs.map((g) => (
                 <Marker
-                  key={t.towerId}
-                  position={[Number(t.latitude), Number(t.longitude)]}
-                  icon={getTowerIcon(t.status)}
+                  key={`gang-${g.gangId}`}
+                  position={[Number(g.latitude), Number(g.longitude)]}
+                  icon={getGangIcon()}
                 >
                   <Popup>
                     <div style={{ fontSize: "12px" }}>
-                      <strong>{t.towerNumber || t.towerName}</strong>
-                      <div>Status: {STATUS_META[t.status]?.label || t.status}</div>
-                      <div>Lat: {t.latitude}, Lng: {t.longitude}</div>
-                      {t.remarks && <div>Remarks: {t.remarks}</div>}
+                      <strong>Gang: {g.gangName}</strong>
+                      <div>Vendor: {g.vendorName || "-"}</div>
+                      <div>Status: {g.status || "-"}</div>
+                      <div>Lat: {g.latitude}, Lng: {g.longitude}</div>
                     </div>
                   </Popup>
                 </Marker>

@@ -168,6 +168,34 @@ export function GangManagePage() {
             </div>
 
             <div className="form-field">
+              <label className="form-label" htmlFor="gangLatitude">Latitude</label>
+              <input
+                id="gangLatitude"
+                name="gangLatitude"
+                type="number"
+                step="any"
+                placeholder="e.g. 22.725279"
+                className="form-input"
+                value={form.gangLatitude}
+                onChange={handleChange}
+              />
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="gangLongitude">Longitude</label>
+              <input
+                id="gangLongitude"
+                name="gangLongitude"
+                type="number"
+                step="any"
+                placeholder="e.g. 72.718936"
+                className="form-input"
+                value={form.gangLongitude}
+                onChange={handleChange}
+              />
+            </div>
+
+            <div className="form-field">
               <label className="form-label" htmlFor="supervisorName">Supervisor Name</label>
               <input
                 id="supervisorName"

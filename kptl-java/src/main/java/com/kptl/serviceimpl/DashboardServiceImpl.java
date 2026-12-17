@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import com.kptl.entity.GangDetails;
 import com.kptl.entity.TowerActivity;
 import com.kptl.entity.TowerMaster;
 import com.kptl.repository.TowerActivityRepository;
@@ -15,6 +16,7 @@ import com.kptl.repository.TowerMasterRepository;
 import com.kptl.response.dto.ApiResponseDto;
 import com.kptl.service.DashboardService;
 
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -23,6 +25,7 @@ public class DashboardServiceImpl implements DashboardService {
 
     private final TowerMasterRepository towerMasterRepository;
     private final TowerActivityRepository towerActivityRepository;
+    private final EntityManager entityManager;
 
     @Override
     public ResponseEntity<ApiResponseDto> getProjectTowersForMap(UUID projectId) {
@@ -88,5 +91,38 @@ public class DashboardServiceImpl implements DashboardService {
         if (erectionDone) return "STRINGING_PENDING";
         if (foundationDone) return "ERECTION_PENDING";
         return "FOUNDATION_PENDING";
+    }
+
+    @Override
+    public ResponseEntity<ApiResponseDto> getProjectGangsForMap(UUID projectId) {
+        String jpql = """
+                SELECT DISTINCT g FROM GangDetails g
+                JOIN ProjectVendor pv ON pv.vendorMaster.vendorId = g.vendorMaster.vendorId
+                WHERE g.deletedDate IS NULL
+                  AND pv.deletedDate IS NULL
+                  AND g.gangLatitude IS NOT NULL
+                  AND g.gangLongitude IS NOT NULL
+                  AND (:projectId IS NULL OR pv.projectMaster.projectId = :projectId)
+                """;
+        List<GangDetails> gangs = entityManager.createQuery(jpql, GangDetails.class)
+                .setParameter("projectId", projectId)
+                .getResultList();
+
+        List<Map<String, Object>> payload = gangs.stream().map(g -> {
+            Map<String, Object> m = new HashMap<>();
+            m.put("gangId", g.getGangId());
+            m.put("gangName", g.getGangName());
+            m.put("vendorName", g.getVendorMaster() != null ? g.getVendorMaster().getVendorName() : "");
+            m.put("latitude", g.getGangLatitude());
+            m.put("longitude", g.getGangLongitude());
+            m.put("status", g.getStatus());
+            return m;
+        }).toList();
+
+        return ResponseEntity.ok(ApiResponseDto.builder()
+                .success(true)
+                .message("Map gangs fetched successfully")
+                .data(payload)
+                .build());
     }
 }

@@ -122,7 +122,10 @@ export function SevenDayPlanPage() {
   };
 
   return (
-    <div className="stack-gap">
+    <div
+      className="stack-gap"
+      style={{ maxHeight: "calc(100vh - 80px)", overflowY: "auto", paddingRight: "6px" }}
+    >
       <div className="page-header">
         <h1 className="page-header__title">7-Day Plan</h1>
         <p className="page-header__subtitle">
@@ -139,11 +142,11 @@ export function SevenDayPlanPage() {
 
       <Card
         title="Rough Plan & What-If Simulator"
-        className="ui-card--fill"
         action={
-          <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "nowrap" }}>
             <select
               className="form-select table-filter-select"
+              style={{ width: "auto", minWidth: "150px" }}
               aria-label="Select project for 7-day plan"
               value={selectedProjectId}
               onChange={(e) => {
@@ -161,6 +164,7 @@ export function SevenDayPlanPage() {
             </select>
             <select
               className="form-select"
+              style={{ width: "auto" }}
               aria-label="Activity type"
               value={activityType}
               onChange={(e) => setActivityType(e.target.value)}
@@ -319,9 +323,30 @@ export function SevenDayPlanPage() {
                         <div style={{ fontSize: "12px" }}>
                           <div style={{ fontWeight: 600, fontSize: "13px" }}>
                             {g.gangName} ({g.gangCode})
+                            {g.suggestionReason && (
+                              <div style={{ fontSize: "11px", color: "#4f46e5", marginTop: "2px" }}>
+                                {g.suggestionReason}
+                              </div>
+                            )}
                           </div>
                           <div style={{ color: "var(--text-muted, #6b7280)" }}>
                             Productivity: {g.dailyProductivityTowers}/day • Score: {g.priorityScore}
+                            {g.roadDistanceKm != null && (
+                              <div>
+                                Road: {g.roadDistanceKm} km
+                                {g.travelMinutes != null ? ` (~${g.travelMinutes} min)` : ""}
+                                {g.suggestionReason && (
+                              <div style={{ fontSize: "11px", color: "#4f46e5", marginTop: "2px" }}>
+                                {g.suggestionReason}
+                              </div>
+                            )}
+                          </div>
+                            )}
+                            {g.suggestionReason && (
+                              <div style={{ fontSize: "11px", color: "#4f46e5", marginTop: "2px" }}>
+                                {g.suggestionReason}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </label>
@@ -356,6 +381,7 @@ export function SevenDayPlanPage() {
                           </td>
                           {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => {
                             const status = row.days?.[day] || "SUITABLE";
+                            const reason = row.reasons?.[day] || "";
                             const bg =
                               status === "SUITABLE"
                                 ? "#34a853"
@@ -367,7 +393,7 @@ export function SevenDayPlanPage() {
                             return (
                               <td key={day} style={{ textAlign: "center" }}>
                                 <div
-                                  title={`${row.rangeLabel} (${day}): ${status}`}
+                                  title={`${row.rangeLabel} (${day}): ${status}${reason ? ` — ${reason}` : ""}`}
                                   style={{
                                     background: bg,
                                     color: "#fff",

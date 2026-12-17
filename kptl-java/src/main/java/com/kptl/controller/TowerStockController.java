@@ -38,7 +38,7 @@ public class TowerStockController {
             @RequestParam(required = false) String plant,
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "10") int size) {
         return towerStockService.getTowerStocks(projectId, towerType, plant, search, page, size);
     }
 

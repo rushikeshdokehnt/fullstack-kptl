@@ -2,6 +2,12 @@ import React, { useEffect, useState } from "react";
 import { towerStockService } from "../service/towerStockService";
 import { apiClient } from "../../../api/apiClient";
 import { ENDPOINTS } from "../../../api/endpoints";
+import { Pagination } from "../../../components/common/Pagination/Pagination";
+import {
+  DeleteIconButton,
+  EditIconButton,
+  ViewIconButton,
+} from "../../../components/common/ActionIcons/ActionIcons";
 import "./TowerStockPage.css";
 
 const EMPTY_FORM = {
@@ -36,6 +42,7 @@ export default function TowerStockPage() {
 
   // Add/Edit Modal
   const [showFormModal, setShowFormModal] = useState(false);
+  const [viewingRow, setViewingRow] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
@@ -81,7 +88,7 @@ export default function TowerStockPage() {
         plant: filterPlant || undefined,
         search: search || undefined,
         page,
-        size: 20,
+        size: 10,
       });
       const pageData = res?.data;
       setRows(pageData?.content || []);
@@ -336,18 +343,9 @@ export default function TowerStockPage() {
                   <td>{r.balanceStock}</td>
                   <td>
                     <div className="ts-row-actions">
-                      <button
-                        onClick={() => openEditModal(r)}
-                        className="ts-link-edit"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(r.towerStockId)}
-                        className="ts-link-delete"
-                      >
-                        Delete
-                      </button>
+                      <ViewIconButton onClick={() => setViewingRow(r)} />
+                      <EditIconButton onClick={() => openEditModal(r)} />
+                      <DeleteIconButton onClick={() => handleDelete(r.towerStockId)} />
                     </div>
                   </td>
                 </tr>
@@ -358,27 +356,12 @@ export default function TowerStockPage() {
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="ts-pagination">
-          <button
-            disabled={page === 0}
-            onClick={() => setPage((p) => p - 1)}
-            className="ts-btn"
-          >
-            Prev
-          </button>
-          <span>
-            Page {page + 1} of {totalPages}
-          </span>
-          <button
-            disabled={page + 1 >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="ts-btn"
-          >
-            Next
-          </button>
-        </div>
-      )}
+      <Pagination
+        page={page}
+        totalPages={totalPages || 1}
+        isLast={page + 1 >= totalPages}
+        onPageChange={setPage}
+      />
 
       {/* Add / Edit Modal */}
       {showFormModal && (
@@ -500,6 +483,43 @@ export default function TowerStockPage() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* View Modal */}
+      {viewingRow && (
+        <div className="ts-modal-backdrop" onClick={() => setViewingRow(null)}>
+          <div className="ts-modal" onClick={(e) => e.stopPropagation()}>
+            <h2 className="ts-modal-title">Tower Stock Details</h2>
+            <div className="ts-form-grid">
+              {[
+                ["Project", viewingRow.projectName],
+                ["Plant", viewingRow.plant],
+                ["Tower Type", viewingRow.towerType],
+                ["Structure Code", viewingRow.structureCode],
+                ["Description", viewingRow.structureDescription],
+                ["Req Qty", viewingRow.reqQty],
+                ["Planning Qty", viewingRow.planningQty],
+                ["Dispatch Qty", viewingRow.dispatchQty],
+                ["Foundation Qty", viewingRow.foundationQty],
+                ["Erection Qty", viewingRow.erectionQty],
+                ["Erection WIP Qty", viewingRow.erectionWipQty],
+                ["Stock Qty", viewingRow.stockQty],
+                ["Net Req Qty", viewingRow.netReqQty],
+                ["Balance Stock", viewingRow.balanceStock],
+              ].map(([label, val]) => (
+                <div key={label}>
+                  <span className="ts-label">{label}</span>
+                  <div style={{ fontSize: "14px", color: "#1e293b" }}>{val ?? "-"}</div>
+                </div>
+              ))}
+            </div>
+            <div className="ts-modal-footer">
+              <button type="button" onClick={() => setViewingRow(null)} className="ts-btn">
+                Close
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

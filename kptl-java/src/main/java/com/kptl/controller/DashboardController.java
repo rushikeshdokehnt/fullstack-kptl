@@ -25,4 +25,10 @@ public class DashboardController {
             @RequestParam(required = false) UUID projectId) {
         return dashboardService.getProjectTowersForMap(projectId);
     }
+
+    @GetMapping("/gangs")
+    public ResponseEntity<ApiResponseDto> getProjectGangsForMap(
+            @RequestParam(required = false) UUID projectId) {
+        return dashboardService.getProjectGangsForMap(projectId);
+    }
 }

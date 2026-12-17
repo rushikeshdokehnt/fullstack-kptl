@@ -32,14 +32,14 @@ export const NAVIGATION_GROUPS = [
         permission: "RULE_ENGINE",
       },
       {
+        id: "weekly-board",
+        label: "Weekly Board",
+        permission: "RULE_ENGINE",
+      },
+      {
         id: "tower-map-dashboard",
         label: "Tower Map",
         permission: "PROJECT_MANAGE",
-      },
-      {
-        id: "tower-manage",
-        label: "Tower Manage",
-        permission: "TOWER_MANAGE",
       },
       {
         id: "tower-stock",

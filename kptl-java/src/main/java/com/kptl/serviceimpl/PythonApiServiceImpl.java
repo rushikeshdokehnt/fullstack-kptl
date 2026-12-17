@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.kptl.entity.GangDetails;
 import com.kptl.entity.ProjectMaster;
+import com.kptl.entity.GangSkill;
 import com.kptl.entity.ProjectRules;
 import com.kptl.entity.ProjectVendor;
 import com.kptl.entity.TowerMaster;
@@ -29,6 +30,7 @@ import com.kptl.repository.TowerMasterRepository;
 import com.kptl.response.dto.ApiResponseDto;
 import com.kptl.service.PythonApiService;
 
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -40,6 +42,7 @@ public class PythonApiServiceImpl implements PythonApiService {
     private final ProjectRulesRepository projectRulesRepository;
     private final ProjectVendorRepository projectVendorRepository;
     private final GangDetailsRepository gangDetailsRepository;
+    private final EntityManager entityManager;
     private final TowerMasterRepository towerMasterRepository;
 
     @Override
@@ -75,10 +78,29 @@ public class PythonApiServiceImpl implements PythonApiService {
                     m.put("gangCode", g.getGangCode());
                     m.put("gangName", g.getGangName());
                     m.put("gangSize", g.getGangSize());
-                    m.put("skillType", activityType != null ? activityType.toUpperCase() : "FOUNDATION");
+                    String targetSkill = activityType != null ? activityType.toUpperCase() : "FOUNDATION";
+                    List<GangSkill> skills = entityManager.createQuery(
+                            "SELECT gs FROM GangSkill gs WHERE gs.gangDetails.gangId = :gangId AND gs.deletedDate IS NULL",
+                            GangSkill.class)
+                            .setParameter("gangId", g.getGangId())
+                            .getResultList();
+                    String resolvedSkill = skills.stream()
+                            .map(gs -> gs.getActivityTypeMaster() != null
+                                    ? gs.getActivityTypeMaster().getActivityType().toUpperCase() : "")
+                            .filter(s -> s.equals(targetSkill))
+                            .findFirst()
+                            .orElse(skills.stream()
+                                    .map(gs -> gs.getActivityTypeMaster() != null
+                                            ? gs.getActivityTypeMaster().getActivityType().toUpperCase() : "")
+                                    .filter(s -> !s.isEmpty())
+                                    .findFirst()
+                                    .orElse("NONE"));
+                    m.put("skillType", resolvedSkill);
                     m.put("dailyProductivityTowers", Math.max(0.5, g.getGangSize() * 0.25));
                     m.put("historicalEfficiency", 0.88);
                     m.put("available", true);
+                    m.put("latitude", g.getGangLatitude());
+                    m.put("longitude", g.getGangLongitude());
                     return m;
                 })
                 .toList();

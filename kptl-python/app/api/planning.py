@@ -1,5 +1,8 @@
+import json
 import math
+import urllib.request
 from fastapi import APIRouter
+from datetime import date, timedelta
 from app.schemas.planning import (
     BlockedTowerItem,
     RoughPlanRequest,
@@ -49,16 +52,34 @@ def generate_rough_plan(req: RoughPlanRequest) -> RoughPlanResponse:
     # Filter available gangs matching activity skill (or fallback to all available)
     available_gangs = [g for g in req.gangs if g.available]
     skill_matched = [g for g in available_gangs if g.skillType.upper() == activity]
-    candidate_gangs = skill_matched if skill_matched else available_gangs
+    candidate_gangs = skill_matched
+
+    tower_coords = [
+        (float(t.latitude), float(t.longitude))
+        for t in (eligible_towers or req.towers)
+        if getattr(t, "latitude", None) is not None and getattr(t, "longitude", None) is not None
+    ]
+    target_lat = sum(c[0] for c in tower_coords) / len(tower_coords) if tower_coords else None
+    target_lng = sum(c[1] for c in tower_coords) / len(tower_coords) if tower_coords else None
+
+    road_metrics = _fetch_osrm_distances(candidate_gangs, target_lat, target_lng)
 
     suggested_gangs: list[SuggestedGangItem] = []
     for g in candidate_gangs:
+        dist_km, travel_min = road_metrics.get(g.gangId, (None, None))
+        distance_factor = max(0.1, 1.0 - min(dist_km, 200.0) / 200.0) if dist_km is not None else 0.75
+        reason_parts = [f"Skill match: {g.skillType}"]
+        if dist_km is not None:
+            reason_parts.append(f"Road: {dist_km} km" + (f" (~{int(travel_min)} min)" if travel_min is not None else ""))
+        else:
+            reason_parts.append("Location not set")
+        reason_parts.append(f"Efficiency: {int(g.historicalEfficiency * 100)}%")
         score = (
             (req.rules.gangSkillWeight * (1.0 if g.skillType.upper() == activity else 0.5))
             + (req.rules.historicalProductivityWeight * g.historicalEfficiency)
             + (req.rules.criticalPathWeight * 0.8)
             + (req.rules.sectionReadinessWeight * 0.8)
-            + (req.rules.distanceTravelWeight * 0.75)
+            + (req.rules.distanceTravelWeight * distance_factor)
             + (req.rules.weatherOpportunityWeight * 0.8)
             + (req.rules.mobilizationCostWeight * 0.75)
             + (req.rules.scheduleStabilityWeight * 0.85)
@@ -72,10 +93,14 @@ def generate_rough_plan(req: RoughPlanRequest) -> RoughPlanResponse:
                 dailyProductivityTowers=max(0.5, g.dailyProductivityTowers),
                 historicalEfficiency=g.historicalEfficiency,
                 priorityScore=round(score, 2),
+                roadDistanceKm=dist_km,
+                travelMinutes=travel_min,
+                suggestionReason=" • ".join(reason_parts),
             )
         )
 
     suggested_gangs.sort(key=lambda x: x.priorityScore, reverse=True)
+    suggested_gangs = suggested_gangs[:5]
 
     # What-if / Else-if scenario table for 1..N gangs
     eligible_count = max(1, len(eligible_towers))
@@ -108,24 +133,50 @@ def generate_rough_plan(req: RoughPlanRequest) -> RoughPlanResponse:
     blocked_ids = {b.towerId for b in blocked_towers}
 
     for b_idx in range(total_batches):
-        start_num = b_idx * batch_size + 1
-        end_num = (b_idx + 1) * batch_size
-        label = f"T{start_num:03d}–{end_num:03d}"
         batch_towers = req.towers[b_idx * batch_size : (b_idx + 1) * batch_size]
+        if batch_towers:
+            first_no = batch_towers[0].towerCode
+            last_no = batch_towers[-1].towerCode
+            label = f"{first_no}–{last_no}" if first_no != last_no else first_no
+        else:
+            start_num = b_idx * batch_size + 1
+            end_num = (b_idx + 1) * batch_size
+            label = f"T{start_num:03d}–{end_num:03d}"
         blocked_in_batch = sum(1 for t in batch_towers if t.towerId in blocked_ids)
 
+        try:
+            start_dt = date.fromisoformat(str(req.workStartDate)[:10]) if req.workStartDate else date.today()
+        except ValueError:
+            start_dt = date.today()
         days_map = {}
+        reasons_map = {}
         for d_idx, day in enumerate(DAYS_OF_WEEK):
-            if batch_towers and blocked_in_batch == len(batch_towers):
+            day_date = start_dt + timedelta(days=d_idx)
+            month = day_date.month
+            is_monsoon = month in (6, 7, 8, 9)  # India rainy/monsoon season (Jun-Sep)
+            is_peak_summer = month == 5           # India peak heatwave (May)
+
+            if batch_towers and (
+                blocked_in_batch == len(batch_towers)
+                or blocked_in_batch > len(batch_towers) / 2
+            ):
                 days_map[day] = "BLOCKED"
-            elif (b_idx + d_idx) % 5 == 3 or (blocked_in_batch > len(batch_towers) / 2):
-                days_map[day] = "BLOCKED"
-            elif (b_idx + d_idx) % 4 == 2 or blocked_in_batch > 0:
+                reasons_map[day] = f"{blocked_in_batch}/{len(batch_towers)} towers blocked (ROW / Access / Material / Prerequisite)"
+            elif blocked_in_batch > 0 or is_monsoon or is_peak_summer:
                 days_map[day] = "CONDITIONAL"
+                parts = []
+                if blocked_in_batch > 0:
+                    parts.append(f"{blocked_in_batch} tower(s) blocked")
+                if is_monsoon:
+                    parts.append("India Monsoon / Rainy season (Jun-Sep)")
+                if is_peak_summer:
+                    parts.append("India Peak Summer heatwave (May)")
+                reasons_map[day] = "; ".join(parts)
             else:
                 days_map[day] = "SUITABLE"
+                reasons_map[day] = "Clear weather & all towers in batch eligible"
 
-        suitability_matrix.append(SuitabilityRow(rangeLabel=label, days=days_map))
+        suitability_matrix.append(SuitabilityRow(rangeLabel=label, days=days_map, reasons=reasons_map))
 
     return RoughPlanResponse(
         projectId=req.projectId,
@@ -142,3 +193,53 @@ def generate_rough_plan(req: RoughPlanRequest) -> RoughPlanResponse:
             "bestScenarioDays": what_if[-1].estimatedDays if what_if else single_gang_days,
         },
     )
+
+
+def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lng2 - lng1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+def _fetch_osrm_distances(gangs, target_lat, target_lng):
+    metrics = {}
+    if target_lat is None or target_lng is None:
+        return metrics
+
+    with_coords = [g for g in gangs if g.latitude is not None and g.longitude is not None]
+    if not with_coords:
+        return metrics
+
+    # Haversine fallback * 1.3 road factor
+    for g in with_coords:
+        hk = _haversine_km(float(g.latitude), float(g.longitude), target_lat, target_lng) * 1.3
+        metrics[g.gangId] = (round(hk, 1), round(hk * 1.5, 0))
+
+    try:
+        coords_str = ";".join(f"{float(g.longitude)},{float(g.latitude)}" for g in with_coords)
+        coords_str += f";{target_lng},{target_lat}"
+        sources = ";".join(str(i) for i in range(len(with_coords)))
+        dest = str(len(with_coords))
+        url = (
+            f"https://router.project-osrm.org/table/v1/driving/{coords_str}"
+            f"?sources={sources}&destinations={dest}&annotations=distance,duration"
+        )
+        req = urllib.request.Request(url, headers={"User-Agent": "kptl-planner/1.0"})
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        distances = data.get("distances") or []
+        durations = data.get("durations") or []
+        for idx, g in enumerate(with_coords):
+            d_m = distances[idx][0] if idx < len(distances) and distances[idx] else None
+            t_s = durations[idx][0] if idx < len(durations) and durations[idx] else None
+            if d_m is not None:
+                metrics[g.gangId] = (
+                    round(d_m / 1000.0, 1),
+                    round(t_s / 60.0, 0) if t_s is not None else None,
+                )
+    except Exception:
+        pass
+    return metrics

@@ -9,4 +9,6 @@ import com.kptl.response.dto.ApiResponseDto;
 public interface DashboardService {
 
     ResponseEntity<ApiResponseDto> getProjectTowersForMap(UUID projectId);
+
+    ResponseEntity<ApiResponseDto> getProjectGangsForMap(UUID projectId);
 }

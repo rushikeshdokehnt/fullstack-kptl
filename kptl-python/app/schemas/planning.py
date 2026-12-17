@@ -45,6 +45,8 @@ class GangInput(BaseModel):
     dailyProductivityTowers: float = 1.0
     historicalEfficiency: float = 0.85
     available: bool = True
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
 
 
 class RoughPlanRequest(BaseModel):
@@ -71,6 +73,9 @@ class SuggestedGangItem(BaseModel):
     dailyProductivityTowers: float
     historicalEfficiency: float
     priorityScore: float
+    roadDistanceKm: Optional[float] = None
+    travelMinutes: Optional[float] = None
+    suggestionReason: Optional[str] = None
 
 
 class WhatIfScenarioItem(BaseModel):
@@ -82,7 +87,8 @@ class WhatIfScenarioItem(BaseModel):
 
 class SuitabilityRow(BaseModel):
     rangeLabel: str
-    days: Dict[str, str]  # Mon..Sun -> SUITABLE | CONDITIONAL | BLOCKED
+    days: Dict[str, str]
+    reasons: Dict[str, str] = Field(default_factory=dict)  # Mon..Sun -> SUITABLE | CONDITIONAL | BLOCKED
 
 
 class RoughPlanResponse(BaseModel):
