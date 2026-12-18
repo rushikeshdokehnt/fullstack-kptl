@@ -63,6 +63,7 @@ def generate_rough_plan(req: RoughPlanRequest) -> RoughPlanResponse:
     target_lng = sum(c[1] for c in tower_coords) / len(tower_coords) if tower_coords else None
 
     road_metrics = _fetch_osrm_distances(candidate_gangs, target_lat, target_lng)
+    weather_by_date = _fetch_weather_forecast(target_lat, target_lng)
 
     suggested_gangs: list[SuggestedGangItem] = []
     for g in candidate_gangs:
@@ -152,9 +153,15 @@ def generate_rough_plan(req: RoughPlanRequest) -> RoughPlanResponse:
         reasons_map = {}
         for d_idx, day in enumerate(DAYS_OF_WEEK):
             day_date = start_dt + timedelta(days=d_idx)
+            date_str = day_date.isoformat()
             month = day_date.month
             is_monsoon = month in (6, 7, 8, 9)  # India rainy/monsoon season (Jun-Sep)
             is_peak_summer = month == 5           # India peak heatwave (May)
+            fc = weather_by_date.get(date_str)
+            rain_mm = fc.get("rain_mm", 0.0) if fc else 0.0
+            wind_kmh = fc.get("wind_kmh", 0.0) if fc else 0.0
+            heavy_weather = fc is not None and (rain_mm >= 20.0 or wind_kmh >= 45.0)
+            warn_weather = fc is not None and (rain_mm >= 5.0 or wind_kmh >= 30.0)
 
             if batch_towers and (
                 blocked_in_batch == len(batch_towers)
@@ -162,19 +169,35 @@ def generate_rough_plan(req: RoughPlanRequest) -> RoughPlanResponse:
             ):
                 days_map[day] = "BLOCKED"
                 reasons_map[day] = f"{blocked_in_batch}/{len(batch_towers)} towers blocked (ROW / Access / Material / Prerequisite)"
-            elif blocked_in_batch > 0 or is_monsoon or is_peak_summer:
+            elif heavy_weather:
+                days_map[day] = "BLOCKED"
+                w_parts = []
+                if rain_mm >= 20.0:
+                    w_parts.append(f"Heavy rain forecast ({rain_mm:.1f} mm)")
+                if wind_kmh >= 45.0:
+                    w_parts.append(f"High wind forecast ({wind_kmh:.0f} km/h)")
+                reasons_map[day] = "; ".join(w_parts)
+            elif blocked_in_batch > 0 or warn_weather or is_monsoon or is_peak_summer:
                 days_map[day] = "CONDITIONAL"
                 parts = []
                 if blocked_in_batch > 0:
                     parts.append(f"{blocked_in_batch} tower(s) blocked")
-                if is_monsoon:
+                if warn_weather:
+                    if rain_mm >= 5.0:
+                        parts.append(f"Rain forecast ({rain_mm:.1f} mm)")
+                    if wind_kmh >= 30.0:
+                        parts.append(f"Moderate wind ({wind_kmh:.0f} km/h)")
+                if is_monsoon and not warn_weather:
                     parts.append("India Monsoon / Rainy season (Jun-Sep)")
                 if is_peak_summer:
                     parts.append("India Peak Summer heatwave (May)")
                 reasons_map[day] = "; ".join(parts)
             else:
                 days_map[day] = "SUITABLE"
-                reasons_map[day] = "Clear weather & all towers in batch eligible"
+                if fc is not None:
+                    reasons_map[day] = f"Clear forecast (Rain: {rain_mm:.1f} mm, Wind: {wind_kmh:.0f} km/h) & all towers eligible"
+                else:
+                    reasons_map[day] = "Clear weather & all towers in batch eligible"
 
         suitability_matrix.append(SuitabilityRow(rangeLabel=label, days=days_map, reasons=reasons_map))
 
@@ -243,3 +266,30 @@ def _fetch_osrm_distances(gangs, target_lat, target_lng):
     except Exception:
         pass
     return metrics
+
+
+def _fetch_weather_forecast(target_lat, target_lng):
+    forecast = {}
+    if target_lat is None or target_lng is None:
+        return forecast
+    try:
+        url = (
+            f"https://api.open-meteo.com/v1/forecast"
+            f"?latitude={target_lat}&longitude={target_lng}"
+            f"&daily=precipitation_sum,wind_speed_10m_max&timezone=Asia%2FKolkata&forecast_days=7"
+        )
+        req = urllib.request.Request(url, headers={"User-Agent": "kptl-planner/1.0"})
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        daily = data.get("daily") or {}
+        dates = daily.get("time") or []
+        rains = daily.get("precipitation_sum") or []
+        winds = daily.get("wind_speed_10m_max") or []
+        for idx, d_str in enumerate(dates):
+            forecast[d_str] = {
+                "rain_mm": float(rains[idx]) if idx < len(rains) and rains[idx] is not None else 0.0,
+                "wind_kmh": float(winds[idx]) if idx < len(winds) and winds[idx] is not None else 0.0,
+            }
+    except Exception:
+        pass
+    return forecast

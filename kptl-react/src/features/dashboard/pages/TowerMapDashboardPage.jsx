@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { GeoJSON, LayersControl, MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { apiClient } from "../../../api/apiClient";
 import { Card } from "../../../components/common/Card/Card";
 import { useProjectDropdown } from "../../projects/hooks/useProjects";
+import { useSectionDropdown } from "../../sections/hooks/useSections";
 
 const STATUS_META = {
   BLOCKED: { label: "Blocked", base: "#dc2626", body: "#dc2626", arms: "#dc2626", badge: "!" },
@@ -69,13 +70,17 @@ function FitBounds({ positions, focusCoords, boundaryGeoJson, boundaryKey }) {
   return null;
 }
 
-function ZoomWatcher({ onZoomChange }) {
+function ZoomWatcher({ onZoomChange, isFullscreen }) {
   const map = useMapEvents({
     zoomend: () => onZoomChange(map.getZoom()),
   });
   useEffect(() => {
     onZoomChange(map.getZoom());
   }, [map, onZoomChange]);
+  useEffect(() => {
+    const timer = setTimeout(() => map.invalidateSize(), 120);
+    return () => clearTimeout(timer);
+  }, [map, isFullscreen]);
   return null;
 }
 
@@ -98,6 +103,22 @@ function getGangIcon() {
 export function TowerMapDashboardPage() {
   const [zoom, setZoom] = useState(6);
   const [gangs, setGangs] = useState([]);
+  const [summary, setSummary] = useState(null);
+  const [selectedSectionId, setSelectedSectionId] = useState("");
+  const [progressData, setProgressData] = useState(null);
+  const [cardModal, setCardModal] = useState(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const mapWrapRef = useRef(null);
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    setIsFullscreen((v) => !v);
+  };
   const [boundaryGeoJson, setBoundaryGeoJson] = useState(null);
   const [boundaryKey, setBoundaryKey] = useState(0);
   const [selectedProjectId, setSelectedProjectId] = useState("");
@@ -109,6 +130,8 @@ export function TowerMapDashboardPage() {
 
   const { data: projectsRes } = useProjectDropdown();
   const projectOptions = projectsRes?.data || [];
+  const { data: sectionDropdownRes } = useSectionDropdown(selectedProjectId || undefined);
+  const sectionOptions = sectionDropdownRes?.data || [];
 
   useEffect(() => {
     setLoading(true);
@@ -118,6 +141,21 @@ export function TowerMapDashboardPage() {
     const gangUrl = selectedProjectId
       ? `/dashboard/gangs?projectId=${selectedProjectId}`
       : "/dashboard/gangs";
+    const summaryUrl = selectedProjectId
+      ? `/dashboard/summary?projectId=${selectedProjectId}`
+      : "/dashboard/summary";
+    const progParams = new URLSearchParams();
+    if (selectedProjectId) progParams.set("projectId", selectedProjectId);
+    if (selectedSectionId) progParams.set("sectionId", selectedSectionId);
+    const progQs = progParams.toString();
+    apiClient
+      .get(`/dashboard/progress${progQs ? `?${progQs}` : ""}`)
+      .then((res) => setProgressData(res?.data || null))
+      .catch(() => setProgressData(null));
+    apiClient
+      .get(summaryUrl)
+      .then((res) => setSummary(res?.data || null))
+      .catch(() => setSummary(null));
     apiClient
       .get(gangUrl)
       .then((res) => {
@@ -133,7 +171,7 @@ export function TowerMapDashboardPage() {
       })
       .catch(() => setTowers([]))
       .finally(() => setLoading(false));
-  }, [selectedProjectId]);
+  }, [selectedProjectId, selectedSectionId]);
 
   const filteredTowers = towers.filter((t) => {
     const matchesStatus = statusFilter === "ALL" || t.status === statusFilter;
@@ -169,9 +207,9 @@ export function TowerMapDashboardPage() {
       const data = await res.json();
       const polyMatch = Array.isArray(data)
         ? data.find(
-            (d) =>
-              d.geojson?.type === "Polygon" || d.geojson?.type === "MultiPolygon"
-          )
+          (d) =>
+            d.geojson?.type === "Polygon" || d.geojson?.type === "MultiPolygon"
+        )
         : null;
       if (polyMatch?.geojson) {
         setBoundaryGeoJson(polyMatch.geojson);
@@ -189,12 +227,210 @@ export function TowerMapDashboardPage() {
 
   return (
     <div className="stack-gap">
-      <div className="page-header">
-        <h1 className="page-header__title">Tower Map Dashboard</h1>
-        <p className="page-header__subtitle">
-          Visualize project-wise transmission lines and tower progress using custom status icons
-        </p>
+      <div className="page-header" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
+        <div>
+          <h1 className="page-header__title">Tower Map &amp; Project Lifecycle</h1>
+          <p className="page-header__subtitle">
+            Track Survey, ROW Clearance, Access, Material Readiness, and Execution across towers
+          </p>
+        </div>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          <select
+            className="form-select"
+            style={{ width: "auto", minWidth: "170px" }}
+            value={selectedProjectId}
+            onChange={(e) => {
+              setSelectedProjectId(e.target.value);
+              setSelectedSectionId("");
+            }}
+          >
+            <option value="">All Projects</option>
+            {projectOptions.map((p) => (
+              <option key={p.projectId} value={p.projectId}>
+                {p.projectName}
+              </option>
+            ))}
+          </select>
+          <select
+            className="form-select"
+            style={{ width: "auto", minWidth: "170px" }}
+            value={selectedSectionId}
+            disabled={!selectedProjectId}
+            onChange={(e) => setSelectedSectionId(e.target.value)}
+          >
+            <option value="">
+              {selectedProjectId ? "All Sections" : "Select Project for Sections"}
+            </option>
+            {sectionOptions.map((s) => (
+              <option key={s.sectionId} value={s.sectionId}>
+                {s.sectionName}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
+
+      {/* EPC Lifecycle Stepper */}
+      {!isFullscreen && (
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
+          gap: "8px",
+          background: "#ffffff",
+          border: "1px solid #e2e8f0",
+          borderRadius: "10px",
+          padding: "12px",
+        }}
+      >
+        {[
+          {
+            step: "1. Projects",
+            count: `${summary?.totalProjects ?? projectOptions.length} Total`,
+            sub: `${summary?.activeProjects ?? 0} Active • ${summary?.completedProjects ?? 0} Done • ${summary?.pendingProjects ?? 0} Pending`,
+          },
+          {
+            step: "2. Survey",
+            count: `${summary?.surveyDone ?? 0} / ${summary?.totalTowers ?? towers.length}`,
+            sub: "Survey Done",
+          },
+          {
+            step: "3. ROW Clearance",
+            count: `${summary?.rowClear ?? 0} / ${summary?.totalTowers ?? towers.length}`,
+            sub: "Clear",
+          },
+          {
+            step: "4. Access",
+            count: `${summary?.accessClear ?? 0} / ${summary?.totalTowers ?? towers.length}`,
+            sub: "Accessible",
+          },
+          {
+            step: "5. Material",
+            count: `${summary?.materialAvail ?? 0} / ${summary?.totalTowers ?? towers.length}`,
+            sub: "Available",
+          },
+          {
+            step: "6. Plan & Gangs",
+            count: `${summary?.allocatedGangs ?? 0} / ${gangs.length}`,
+            sub: "Allocated / Total",
+          },
+          {
+            step: "7. Execution",
+            count: `${towers.filter((t) => t.status === "COMPLETED").length} Done`,
+            sub: `${towers.filter((t) => t.status === "IN_PROGRESS").length} In Prog • ${towers.filter((t) => t.status === "BLOCKED").length} Blocked`,
+          },
+        ].map((item) => (
+          <div
+            key={item.step}
+            style={{
+              background: "#f8fafc",
+              border: "1px solid #e2e8f0",
+              borderRadius: "8px",
+              padding: "8px 10px",
+              textAlign: "center",
+            }}
+          >
+            <div style={{ fontSize: "11px", fontWeight: 700, color: "#6d28d9" }}>{item.step}</div>
+            <div style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b", marginTop: "2px" }}>
+              {item.count}
+            </div>
+            <div style={{ fontSize: "10px", color: "#64748b", marginTop: "2px" }}>
+              {item.sub}
+            </div>
+          </div>
+        ))}
+      </div>
+      )}
+
+      {/* Progress % Breakdown (Overall / Project / Section) */}
+      {!isFullscreen && (
+      <div
+        style={{
+          background: "#ffffff",
+          border: "1px solid #e2e8f0",
+          borderRadius: "10px",
+          padding: "12px 16px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "10px",
+        }}
+      >
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
+          <div style={{ fontSize: "13px", fontWeight: 700, color: "#1e293b" }}>
+            Progress Breakdown ({progressData?.towerCount ?? 0} Towers)
+          </div>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "10px" }}>
+          {[
+            { label: "Overall", pct: progressData?.overallPct ?? 0, color: "#6d28d9" },
+            { label: "Foundation", pct: progressData?.foundationPct ?? 0, color: "#2563eb" },
+            { label: "Erection", pct: progressData?.erectionPct ?? 0, color: "#059669" },
+            { label: "Stringing", pct: progressData?.stringingPct ?? 0, color: "#d97706" },
+          ].map((bar) => (
+            <div
+              key={bar.label}
+              onClick={() => {
+                const list =
+                  bar.label === "Foundation"
+                    ? towers.filter((t) => t.status !== "FOUNDATION_PENDING" && t.status !== "BLOCKED")
+                    : bar.label === "Erection"
+                      ? towers.filter((t) => t.status === "STRINGING_PENDING" || t.status === "COMPLETED")
+                      : bar.label === "Stringing"
+                        ? towers.filter((t) => t.status === "COMPLETED")
+                        : towers;
+                setCardModal({
+                  title: `${bar.label} (${bar.pct}% — ${list.length} / ${towers.length} Towers)`,
+                  items: list,
+                });
+              }}
+              style={{
+                background: "#f8fafc",
+                padding: "8px 10px",
+                borderRadius: "8px",
+                border: "1px solid #e2e8f0",
+                cursor: "pointer",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", fontWeight: 600, marginBottom: "4px" }}>
+                <span>{bar.label}</span>
+                <span>{bar.pct}%</span>
+              </div>
+              <div style={{ width: "100%", height: "6px", background: "#e2e8f0", borderRadius: "999px", overflow: "hidden" }}>
+                <div style={{ width: `${bar.pct}%`, height: "100%", background: bar.color }} />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {selectedSectionId && (progressData?.towers?.length ?? 0) > 0 && (
+          <div style={{ maxHeight: "180px", overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px", textAlign: "left" }}>
+              <thead style={{ background: "#f8fafc", position: "sticky", top: 0 }}>
+                <tr>
+                  <th style={{ padding: "6px 10px" }}>Tower</th>
+                  <th style={{ padding: "6px 10px" }}>Foundation %</th>
+                  <th style={{ padding: "6px 10px" }}>Erection %</th>
+                  <th style={{ padding: "6px 10px" }}>Stringing %</th>
+                  <th style={{ padding: "6px 10px" }}>Overall %</th>
+                </tr>
+              </thead>
+              <tbody>
+                {progressData.towers.map((t) => (
+                  <tr key={t.towerId} style={{ borderTop: "1px solid #f1f5f9" }}>
+                    <td style={{ padding: "6px 10px", fontWeight: 600 }}>{t.towerNumber}</td>
+                    <td style={{ padding: "6px 10px" }}>{t.foundationPct}%</td>
+                    <td style={{ padding: "6px 10px" }}>{t.erectionPct}%</td>
+                    <td style={{ padding: "6px 10px" }}>{t.stringingPct}%</td>
+                    <td style={{ padding: "6px 10px", fontWeight: 600, color: "#6d28d9" }}>{t.overallPct}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      )}
 
       <Card
         title="Transmission Line Map"
@@ -204,22 +440,6 @@ export function TowerMapDashboardPage() {
             onSubmit={handleLocationSearch}
             style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "nowrap" }}
           >
-            <select
-              className="form-select table-filter-select"
-              aria-label="Select project for map"
-              value={selectedProjectId}
-              onChange={(e) => {
-                setSelectedProjectId(e.target.value);
-                setFocusCoords(null);
-              }}
-            >
-              <option value="">All Projects</option>
-              {projectOptions.map((p) => (
-                <option key={p.projectId} value={p.projectId}>
-                  {p.projectName}
-                </option>
-              ))}
-            </select>
             <input
               type="text"
               className="form-input"
@@ -246,6 +466,23 @@ export function TowerMapDashboardPage() {
               }}
             >
               Go
+            </button>
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              title="Toggle Fullscreen Map"
+              style={{
+                padding: "8px 12px",
+                borderRadius: "8px",
+                border: "1px solid #cbd5e1",
+                background: "#ffffff",
+                color: "#334155",
+                cursor: "pointer",
+                fontWeight: 500,
+                whiteSpace: "nowrap",
+              }}
+            >
+              {isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
             </button>
           </form>
         }
@@ -291,7 +528,16 @@ export function TowerMapDashboardPage() {
         {loading ? (
           <p>Loading towers...</p>
         ) : (
-          <div style={{ height: "520px", width: "100%", borderRadius: "8px", overflow: "hidden" }}>
+          <div
+            ref={mapWrapRef}
+            style={{
+              height: isFullscreen ? "calc(100vh - 230px)" : "620px",
+              width: "100%",
+              borderRadius: "8px",
+              overflow: "hidden",
+              background: "#fff",
+            }}
+          >
             <MapContainer center={center} zoom={positions.length ? 11 : 5} scrollWheelZoom={true} style={{ height: "100%", width: "100%" }}>
               <LayersControl position="topright">
                 <LayersControl.BaseLayer checked name="Street Map">
@@ -328,7 +574,7 @@ export function TowerMapDashboardPage() {
                   )
               )}
 
-              <ZoomWatcher onZoomChange={setZoom} />
+              <ZoomWatcher onZoomChange={setZoom} isFullscreen={isFullscreen} />
               {filteredTowers
                 .filter((_, idx) => {
                   const step = zoom < 9 ? 20 : zoom < 11 ? 8 : zoom < 13 ? 3 : 1;
@@ -370,6 +616,77 @@ export function TowerMapDashboardPage() {
           </div>
         )}
       </Card>
+
+      {cardModal && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+          }}
+          onClick={() => setCardModal(null)}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "12px",
+              padding: "20px",
+              width: "100%",
+              maxWidth: "560px",
+              maxHeight: "75vh",
+              display: "flex",
+              flexDirection: "column",
+              gap: "12px",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h3 style={{ margin: 0, fontSize: "16px", color: "#1e293b" }}>{cardModal.title}</h3>
+              <button
+                type="button"
+                onClick={() => setCardModal(null)}
+                style={{ border: "1px solid #cbd5e1", background: "#fff", borderRadius: "6px", padding: "4px 10px", cursor: "pointer" }}
+              >
+                Close
+              </button>
+            </div>
+            <div style={{ overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px", textAlign: "left" }}>
+                <thead style={{ background: "#f8fafc", position: "sticky", top: 0 }}>
+                  <tr>
+                    <th style={{ padding: "8px 10px" }}>Tower</th>
+                    <th style={{ padding: "8px 10px" }}>Status</th>
+                    <th style={{ padding: "8px 10px" }}>Coordinates</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cardModal.items.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} style={{ padding: "16px", textAlign: "center", color: "#64748b" }}>
+                        No towers in this stage.
+                      </td>
+                    </tr>
+                  ) : (
+                    cardModal.items.map((t) => (
+                      <tr key={t.towerId} style={{ borderTop: "1px solid #f1f5f9" }}>
+                        <td style={{ padding: "8px 10px", fontWeight: 600 }}>{t.towerNumber || t.towerName}</td>
+                        <td style={{ padding: "8px 10px" }}>{STATUS_META[t.status]?.label || t.status}</td>
+                        <td style={{ padding: "8px 10px", color: "#64748b" }}>
+                          {t.latitude}, {t.longitude}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

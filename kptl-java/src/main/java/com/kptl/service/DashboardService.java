@@ -11,4 +11,8 @@ public interface DashboardService {
     ResponseEntity<ApiResponseDto> getProjectTowersForMap(UUID projectId);
 
     ResponseEntity<ApiResponseDto> getProjectGangsForMap(UUID projectId);
+
+    ResponseEntity<ApiResponseDto> getLifecycleSummary(UUID projectId);
+
+    ResponseEntity<ApiResponseDto> getProgressBreakdown(UUID projectId, UUID sectionId);
 }

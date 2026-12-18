@@ -4,11 +4,21 @@
  */
 export const NAVIGATION_GROUPS = [
   {
-    groupLabel: "MAIN MENU",
+    groupLabel: "1. MONITOR",
+    items: [
+      {
+        id: "tower-map-dashboard",
+        label: "Overview",
+        permission: "PROJECT_MANAGE",
+      },
+    ],
+  },
+  {
+    groupLabel: "2. PROJECT SETUP",
     items: [
       {
         id: "project-manage",
-        label: "Project Manage",
+        label: "Project & Sections",
         permission: "PROJECT_MANAGE",
       },
       {
@@ -26,6 +36,26 @@ export const NAVIGATION_GROUPS = [
         label: "Rule Engine",
         permission: "RULE_ENGINE",
       },
+    ],
+  },
+  {
+    groupLabel: "3. INVENTORY & READINESS",
+    items: [
+      {
+        id: "tower-stock",
+        label: "Tower Stock",
+        permission: "TOWER_MANAGE",
+      },
+      {
+        id: "readiness",
+        label: "Readiness (Survey / ROW / Access / Material)",
+        permission: "READINESS",
+      },
+    ],
+  },
+  {
+    groupLabel: "4. PLANNING & EXECUTION",
+    items: [
       {
         id: "seven-day-plan",
         label: "7-Day Plan",
@@ -37,25 +67,15 @@ export const NAVIGATION_GROUPS = [
         permission: "RULE_ENGINE",
       },
       {
-        id: "tower-map-dashboard",
-        label: "Tower Map",
-        permission: "PROJECT_MANAGE",
-      },
-      {
-        id: "tower-stock",
-        label: "Tower Stock",
-        permission: "TOWER_MANAGE",
-      },
-      {
-        id: "readiness",
-        label: "Readiness",
-        permission: "READINESS",
-      },
-      {
         id: "ap-to-ap-stringing",
         label: "AP to AP Stringing",
         permission: "AP_TO_AP_STRINGING",
       },
+    ],
+  },
+  {
+    groupLabel: "ADMIN",
+    items: [
       {
         id: "role-manage",
         label: "Role Management",

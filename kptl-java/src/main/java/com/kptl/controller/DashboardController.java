@@ -31,4 +31,17 @@ public class DashboardController {
             @RequestParam(required = false) UUID projectId) {
         return dashboardService.getProjectGangsForMap(projectId);
     }
+
+    @GetMapping("/summary")
+    public ResponseEntity<ApiResponseDto> getLifecycleSummary(
+            @RequestParam(required = false) UUID projectId) {
+        return dashboardService.getLifecycleSummary(projectId);
+    }
+
+    @GetMapping("/progress")
+    public ResponseEntity<ApiResponseDto> getProgressBreakdown(
+            @RequestParam(required = false) UUID projectId,
+            @RequestParam(required = false) UUID sectionId) {
+        return dashboardService.getProgressBreakdown(projectId, sectionId);
+    }
 }

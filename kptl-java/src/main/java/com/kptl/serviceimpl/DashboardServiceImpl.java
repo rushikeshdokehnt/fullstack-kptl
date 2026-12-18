@@ -125,4 +125,120 @@ public class DashboardServiceImpl implements DashboardService {
                 .data(payload)
                 .build());
     }
+
+    @Override
+    public ResponseEntity<ApiResponseDto> getLifecycleSummary(UUID projectId) {
+        Long totalProjects = entityManager.createQuery(
+                "SELECT COUNT(p) FROM ProjectMaster p WHERE p.deletedDate IS NULL", Long.class)
+                .getSingleResult();
+        Long completedProjects = entityManager.createQuery(
+                "SELECT COUNT(p) FROM ProjectMaster p WHERE p.deletedDate IS NULL AND UPPER(CAST(p.projectStatus AS string)) = 'COMPLETED'", Long.class)
+                .getSingleResult();
+        Long activeProjects = entityManager.createQuery(
+                "SELECT COUNT(p) FROM ProjectMaster p WHERE p.deletedDate IS NULL AND UPPER(CAST(p.projectStatus AS string)) IN ('ACTIVE', 'ONGOING', 'IN_PROGRESS')", Long.class)
+                .getSingleResult();
+        Long pendingProjects = Math.max(0L, totalProjects - completedProjects - activeProjects);
+
+        List<TowerMaster> towers = towerMasterRepository.findAll().stream()
+                .filter(t -> t.getDeletedDate() == null
+                        && (projectId == null || (t.getProjectMaster() != null && projectId.equals(t.getProjectMaster().getProjectId()))))
+                .toList();
+
+        long surveyDone = towers.stream().filter(t -> "DONE".equalsIgnoreCase(t.getSurveyStatus()) || "COMPLETED".equalsIgnoreCase(t.getSurveyStatus())).count();
+        long rowClear = towers.stream().filter(t -> "APPROVED".equalsIgnoreCase(t.getRowClearanceStatus()) || "CLEAR".equalsIgnoreCase(t.getRowClearanceStatus())).count();
+        long accessClear = towers.stream().filter(t -> "CLEAR".equalsIgnoreCase(t.getAccessStatus())).count();
+        long materialAvail = towers.stream().filter(t -> "AVAILABLE".equalsIgnoreCase(t.getMaterialAvailability())).count();
+
+        Long allocatedGangs = entityManager.createQuery(
+                "SELECT COUNT(DISTINCT ga.gangDetails.gangId) FROM GangAllocation ga WHERE ga.deletedDate IS NULL AND (:projectId IS NULL OR ga.towerActivity.towerMaster.projectMaster.projectId = :projectId)",
+                Long.class)
+                .setParameter("projectId", projectId)
+                .getSingleResult();
+
+        Map<String, Object> summary = new HashMap<>();
+        summary.put("totalProjects", totalProjects);
+        summary.put("activeProjects", activeProjects);
+        summary.put("completedProjects", completedProjects);
+        summary.put("pendingProjects", pendingProjects);
+        summary.put("totalTowers", towers.size());
+        summary.put("surveyDone", surveyDone);
+        summary.put("rowClear", rowClear);
+        summary.put("accessClear", accessClear);
+        summary.put("materialAvail", materialAvail);
+        summary.put("allocatedGangs", allocatedGangs);
+
+        return ResponseEntity.ok(ApiResponseDto.builder()
+                .success(true)
+                .message("Lifecycle summary fetched successfully")
+                .data(summary)
+                .build());
+    }
+
+    @Override
+    public ResponseEntity<ApiResponseDto> getProgressBreakdown(UUID projectId, UUID sectionId) {
+        List<TowerMaster> towers;
+        if (sectionId != null) {
+            towers = entityManager.createQuery(
+                    "SELECT st.towerMaster FROM SectionTower st WHERE st.deletedDate IS NULL AND st.sectionMaster.sectionId = :sectionId AND st.towerMaster.deletedDate IS NULL ORDER BY st.sequenceNumber",
+                    TowerMaster.class)
+                    .setParameter("sectionId", sectionId)
+                    .getResultList();
+        } else {
+            towers = towerMasterRepository.findAll().stream()
+                    .filter(t -> t.getDeletedDate() == null
+                            && (projectId == null || (t.getProjectMaster() != null && projectId.equals(t.getProjectMaster().getProjectId()))))
+                    .toList();
+        }
+
+        double fSum = 0, eSum = 0, sSum = 0;
+        List<Map<String, Object>> towerRows = new java.util.ArrayList<>();
+
+        for (TowerMaster t : towers) {
+            List<TowerActivity> acts = towerActivityRepository.findByTowerMasterTowerIdAndDeletedDateIsNull(t.getTowerId());
+            double f = 0, e = 0, s = 0;
+            for (TowerActivity a : acts) {
+                double pct = "COMPLETED".equalsIgnoreCase(String.valueOf(a.getActivityStatus()))
+                        ? 100.0
+                        : (a.getProgressPercentage() != null ? a.getProgressPercentage().doubleValue() : 0);
+                String type = a.getActivityType() != null ? a.getActivityType().name() : "";
+                if (type.contains("FOUNDATION")) f = pct;
+                else if (type.contains("ERECTION")) e = pct;
+                else if (type.contains("STRINGING")) s = pct;
+            }
+            fSum += f;
+            eSum += e;
+            sSum += s;
+
+            if (sectionId != null) {
+                Map<String, Object> row = new HashMap<>();
+                row.put("towerId", t.getTowerId());
+                row.put("towerNumber", t.getTowerNumber());
+                row.put("foundationPct", Math.round(f));
+                row.put("erectionPct", Math.round(e));
+                row.put("stringingPct", Math.round(s));
+                row.put("overallPct", Math.round((f + e + s) / 3.0));
+                towerRows.add(row);
+            }
+        }
+
+        int n = Math.max(1, towers.size());
+        long fPct = Math.round(fSum / n);
+        long ePct = Math.round(eSum / n);
+        long sPct = Math.round(sSum / n);
+        long overallPct = Math.round((fPct + ePct + sPct) / 3.0);
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("overallPct", overallPct);
+        data.put("foundationPct", fPct);
+        data.put("erectionPct", ePct);
+        data.put("stringingPct", sPct);
+        data.put("towerCount", towers.size());
+        data.put("towers", towerRows);
+
+        return ResponseEntity.ok(ApiResponseDto.builder()
+                .success(true)
+                .message("Progress breakdown fetched successfully")
+                .data(data)
+                .build());
+    }
 }
