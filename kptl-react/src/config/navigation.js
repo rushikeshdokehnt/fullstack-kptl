@@ -47,6 +47,11 @@ export const NAVIGATION_GROUPS = [
         permission: "TOWER_MANAGE",
       },
       {
+        id: "baseline-import",
+        label: "Baseline Data Import",
+        permission: "RULE_ENGINE",
+      },
+      {
         id: "readiness",
         label: "Readiness (Survey / ROW / Access / Material)",
         permission: "READINESS",

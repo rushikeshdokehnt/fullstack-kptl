@@ -10,6 +10,7 @@ import { GangManagePage } from "./features/gangs/pages/GangManagePage";
 import { RuleEnginePage } from "./features/rules/pages/RuleEnginePage";
 import { SevenDayPlanPage } from "./features/planning/pages/SevenDayPlanPage";
 import { WeeklyBoardPage } from "./features/planning/pages/WeeklyBoardPage";
+import { BaselineImportPage } from "./features/planning/pages/BaselineImportPage";
 import { TowerMapDashboardPage } from "./features/dashboard/pages/TowerMapDashboardPage";
 import { ReadinessPage } from "./features/readiness/pages/ReadinessPage";
 import { ApToApStringingPage } from "./features/stringing/pages/ApToApStringingPage";
@@ -105,6 +106,14 @@ export function App() {
           element={
             <PermissionGate permission="RULE_ENGINE">
               <WeeklyBoardPage />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="/baseline-import"
+          element={
+            <PermissionGate permission="RULE_ENGINE">
+              <BaselineImportPage />
             </PermissionGate>
           }
         />

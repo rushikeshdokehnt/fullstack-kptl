@@ -1,22 +1,34 @@
 package com.kptl.serviceimpl;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import com.kptl.entity.GangAllocation;
 import com.kptl.entity.GangDetails;
+import com.kptl.entity.ProjectMaster;
+import com.kptl.entity.ProjectVendor;
+import com.kptl.entity.SectionTower;
 import com.kptl.entity.TowerActivity;
 import com.kptl.entity.TowerMaster;
+import com.kptl.repository.GangAllocationRepository;
+import com.kptl.repository.GangDetailsRepository;
+import com.kptl.repository.ProjectMasterRepository;
+import com.kptl.repository.ProjectVendorRepository;
+import com.kptl.repository.SectionTowerRepository;
 import com.kptl.repository.TowerActivityRepository;
 import com.kptl.repository.TowerMasterRepository;
 import com.kptl.response.dto.ApiResponseDto;
 import com.kptl.service.DashboardService;
 
-import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -25,7 +37,11 @@ public class DashboardServiceImpl implements DashboardService {
 
     private final TowerMasterRepository towerMasterRepository;
     private final TowerActivityRepository towerActivityRepository;
-    private final EntityManager entityManager;
+    private final ProjectMasterRepository projectMasterRepository;
+    private final ProjectVendorRepository projectVendorRepository;
+    private final GangDetailsRepository gangDetailsRepository;
+    private final GangAllocationRepository gangAllocationRepository;
+    private final SectionTowerRepository sectionTowerRepository;
 
     @Override
     public ResponseEntity<ApiResponseDto> getProjectTowersForMap(UUID projectId) {
@@ -95,18 +111,20 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public ResponseEntity<ApiResponseDto> getProjectGangsForMap(UUID projectId) {
-        String jpql = """
-                SELECT DISTINCT g FROM GangDetails g
-                JOIN ProjectVendor pv ON pv.vendorMaster.vendorId = g.vendorMaster.vendorId
-                WHERE g.deletedDate IS NULL
-                  AND pv.deletedDate IS NULL
-                  AND g.gangLatitude IS NOT NULL
-                  AND g.gangLongitude IS NOT NULL
-                  AND (:projectId IS NULL OR pv.projectMaster.projectId = :projectId)
-                """;
-        List<GangDetails> gangs = entityManager.createQuery(jpql, GangDetails.class)
-                .setParameter("projectId", projectId)
-                .getResultList();
+        Set<UUID> assignedVendorIds = projectVendorRepository.findAll().stream()
+                .filter(pv -> pv.getDeletedDate() == null
+                        && pv.getVendorMaster() != null
+                        && (projectId == null || (pv.getProjectMaster() != null && projectId.equals(pv.getProjectMaster().getProjectId()))))
+                .map(pv -> pv.getVendorMaster().getVendorId())
+                .collect(Collectors.toSet());
+
+        List<GangDetails> gangs = gangDetailsRepository.findAll().stream()
+                .filter(g -> g.getDeletedDate() == null
+                        && g.getVendorMaster() != null
+                        && assignedVendorIds.contains(g.getVendorMaster().getVendorId())
+                        && g.getGangLatitude() != null
+                        && g.getGangLongitude() != null)
+                .toList();
 
         List<Map<String, Object>> payload = gangs.stream().map(g -> {
             Map<String, Object> m = new HashMap<>();
@@ -128,16 +146,20 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public ResponseEntity<ApiResponseDto> getLifecycleSummary(UUID projectId) {
-        Long totalProjects = entityManager.createQuery(
-                "SELECT COUNT(p) FROM ProjectMaster p WHERE p.deletedDate IS NULL", Long.class)
-                .getSingleResult();
-        Long completedProjects = entityManager.createQuery(
-                "SELECT COUNT(p) FROM ProjectMaster p WHERE p.deletedDate IS NULL AND UPPER(CAST(p.projectStatus AS string)) = 'COMPLETED'", Long.class)
-                .getSingleResult();
-        Long activeProjects = entityManager.createQuery(
-                "SELECT COUNT(p) FROM ProjectMaster p WHERE p.deletedDate IS NULL AND UPPER(CAST(p.projectStatus AS string)) IN ('ACTIVE', 'ONGOING', 'IN_PROGRESS')", Long.class)
-                .getSingleResult();
-        Long pendingProjects = Math.max(0L, totalProjects - completedProjects - activeProjects);
+        List<ProjectMaster> allProjects = projectMasterRepository.findAll().stream()
+                .filter(p -> p.getDeletedDate() == null)
+                .toList();
+        long totalProjects = allProjects.size();
+        long completedProjects = allProjects.stream()
+                .filter(p -> "COMPLETED".equalsIgnoreCase(String.valueOf(p.getProjectStatus())))
+                .count();
+        long activeProjects = allProjects.stream()
+                .filter(p -> {
+                    String st = String.valueOf(p.getProjectStatus()).toUpperCase();
+                    return "ACTIVE".equals(st) || "ONGOING".equals(st) || "IN_PROGRESS".equals(st);
+                })
+                .count();
+        long pendingProjects = Math.max(0L, totalProjects - completedProjects - activeProjects);
 
         List<TowerMaster> towers = towerMasterRepository.findAll().stream()
                 .filter(t -> t.getDeletedDate() == null
@@ -149,11 +171,16 @@ public class DashboardServiceImpl implements DashboardService {
         long accessClear = towers.stream().filter(t -> "CLEAR".equalsIgnoreCase(t.getAccessStatus())).count();
         long materialAvail = towers.stream().filter(t -> "AVAILABLE".equalsIgnoreCase(t.getMaterialAvailability())).count();
 
-        Long allocatedGangs = entityManager.createQuery(
-                "SELECT COUNT(DISTINCT ga.gangDetails.gangId) FROM GangAllocation ga WHERE ga.deletedDate IS NULL AND (:projectId IS NULL OR ga.towerActivity.towerMaster.projectMaster.projectId = :projectId)",
-                Long.class)
-                .setParameter("projectId", projectId)
-                .getSingleResult();
+        long allocatedGangs = gangAllocationRepository.findAll().stream()
+                .filter(ga -> ga.getDeletedDate() == null
+                        && ga.getGangDetails() != null
+                        && (projectId == null || (ga.getTowerActivity() != null
+                                && ga.getTowerActivity().getTowerMaster() != null
+                                && ga.getTowerActivity().getTowerMaster().getProjectMaster() != null
+                                && projectId.equals(ga.getTowerActivity().getTowerMaster().getProjectMaster().getProjectId()))))
+                .map(ga -> ga.getGangDetails().getGangId())
+                .distinct()
+                .count();
 
         Map<String, Object> summary = new HashMap<>();
         summary.put("totalProjects", totalProjects);
@@ -178,11 +205,15 @@ public class DashboardServiceImpl implements DashboardService {
     public ResponseEntity<ApiResponseDto> getProgressBreakdown(UUID projectId, UUID sectionId) {
         List<TowerMaster> towers;
         if (sectionId != null) {
-            towers = entityManager.createQuery(
-                    "SELECT st.towerMaster FROM SectionTower st WHERE st.deletedDate IS NULL AND st.sectionMaster.sectionId = :sectionId AND st.towerMaster.deletedDate IS NULL ORDER BY st.sequenceNumber",
-                    TowerMaster.class)
-                    .setParameter("sectionId", sectionId)
-                    .getResultList();
+            towers = sectionTowerRepository.findAll().stream()
+                    .filter(st -> st.getDeletedDate() == null
+                            && st.getSectionMaster() != null
+                            && sectionId.equals(st.getSectionMaster().getSectionId())
+                            && st.getTowerMaster() != null
+                            && st.getTowerMaster().getDeletedDate() == null)
+                    .sorted(Comparator.comparing(st -> st.getSequenceNumber() != null ? st.getSequenceNumber() : 0))
+                    .map(SectionTower::getTowerMaster)
+                    .toList();
         } else {
             towers = towerMasterRepository.findAll().stream()
                     .filter(t -> t.getDeletedDate() == null
@@ -191,7 +222,7 @@ public class DashboardServiceImpl implements DashboardService {
         }
 
         double fSum = 0, eSum = 0, sSum = 0;
-        List<Map<String, Object>> towerRows = new java.util.ArrayList<>();
+        List<Map<String, Object>> towerRows = new ArrayList<>();
 
         for (TowerMaster t : towers) {
             List<TowerActivity> acts = towerActivityRepository.findByTowerMasterTowerIdAndDeletedDateIsNull(t.getTowerId());

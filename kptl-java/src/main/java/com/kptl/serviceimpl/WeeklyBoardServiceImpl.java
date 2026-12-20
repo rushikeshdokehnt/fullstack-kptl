@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,10 +20,12 @@ import com.kptl.entity.GangAllocation;
 import com.kptl.entity.TowerActivity;
 import com.kptl.enums.ActivityStatus;
 import com.kptl.enums.AllocationStatus;
+import com.kptl.repository.DailyProgressReportRepository;
+import com.kptl.repository.GangAllocationRepository;
+import com.kptl.repository.TowerActivityRepository;
 import com.kptl.response.dto.ApiResponseDto;
 import com.kptl.service.WeeklyBoardService;
 
-import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
@@ -30,27 +33,28 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class WeeklyBoardServiceImpl implements WeeklyBoardService {
 
-    private final EntityManager entityManager;
+    private final GangAllocationRepository gangAllocationRepository;
+    private final TowerActivityRepository towerActivityRepository;
+    private final DailyProgressReportRepository dailyProgressReportRepository;
 
     @Override
+    @Transactional(readOnly = true)
     public ResponseEntity<ApiResponseDto> getWeeklyBoard(UUID projectId, String activity) {
-        String jpql = """
-                SELECT ga FROM GangAllocation ga
-                JOIN FETCH ga.gangDetails g
-                LEFT JOIN FETCH g.vendorMaster v
-                JOIN FETCH ga.towerActivity ta
-                JOIN FETCH ta.towerMaster t
-                WHERE ga.deletedDate IS NULL
-                  AND g.deletedDate IS NULL
-                  AND (:projectId IS NULL OR t.projectMaster.projectId = :projectId)
-                  AND (:activity IS NULL OR :activity = '' OR UPPER(CAST(ta.activityType AS string)) LIKE UPPER(CONCAT('%', :activity, '%')))
-                ORDER BY g.gangName, ga.expectedStartDate
-                """;
-
-        List<GangAllocation> allocations = entityManager.createQuery(jpql, GangAllocation.class)
-                .setParameter("projectId", projectId)
-                .setParameter("activity", activity)
-                .getResultList();
+        List<GangAllocation> allocations = gangAllocationRepository.findAll().stream()
+                .filter(ga -> ga.getDeletedDate() == null
+                        && ga.getGangDetails() != null
+                        && ga.getGangDetails().getDeletedDate() == null
+                        && ga.getTowerActivity() != null
+                        && ga.getTowerActivity().getTowerMaster() != null
+                        && (projectId == null || (ga.getTowerActivity().getTowerMaster().getProjectMaster() != null
+                                && projectId.equals(ga.getTowerActivity().getTowerMaster().getProjectMaster().getProjectId())))
+                        && (activity == null || activity.isBlank()
+                                || (ga.getTowerActivity().getActivityType() != null
+                                        && ga.getTowerActivity().getActivityType().name().toUpperCase().contains(activity.toUpperCase()))))
+                .sorted(Comparator
+                        .comparing((GangAllocation ga) -> ga.getGangDetails().getGangName(), Comparator.nullsLast(String::compareTo))
+                        .thenComparing(GangAllocation::getExpectedStartDate, Comparator.nullsLast(LocalDate::compareTo)))
+                .toList();
 
         Map<Long, Map<String, Object>> gangRows = new LinkedHashMap<>();
         Instant latestUpdate = null;
@@ -112,12 +116,11 @@ public class WeeklyBoardServiceImpl implements WeeklyBoardService {
         int pct = payload.get("pct") != null ? Integer.parseInt(payload.get("pct").toString()) : 0;
         String remarks = payload.get("remarks") != null ? payload.get("remarks").toString() : "";
 
-        TowerActivity ta = null;
-        if (activityId != null) {
-            ta = entityManager.find(TowerActivity.class, activityId);
-        }
+        TowerActivity ta = activityId != null
+                ? towerActivityRepository.findById(activityId).orElse(null)
+                : null;
         if (allocationId != null) {
-            GangAllocation ga = entityManager.find(GangAllocation.class, allocationId);
+            GangAllocation ga = gangAllocationRepository.findById(allocationId).orElse(null);
             if (ga != null) {
                 if (ta == null) {
                     ta = ga.getTowerActivity();
@@ -126,7 +129,7 @@ public class WeeklyBoardServiceImpl implements WeeklyBoardService {
                     ga.setStatus(AllocationStatus.COMPLETED);
                 }
                 ga.setUpdatedDate(Instant.now());
-                entityManager.merge(ga);
+                gangAllocationRepository.save(ga);
             }
         }
 
@@ -141,14 +144,14 @@ public class WeeklyBoardServiceImpl implements WeeklyBoardService {
                 ta.setActualStartDate(Instant.now());
             }
             ta.setUpdatedDate(Instant.now());
-            entityManager.merge(ta);
+            towerActivityRepository.save(ta);
 
             DailyProgressReport dpr = new DailyProgressReport();
             dpr.setTowerActivity(ta);
             dpr.setReportDate(LocalDate.now());
             dpr.setProgressDelta(BigDecimal.valueOf(pct));
             dpr.setRemarks(remarks);
-            entityManager.persist(dpr);
+            dailyProgressReportRepository.save(dpr);
         }
 
         return ResponseEntity.ok(ApiResponseDto.builder()

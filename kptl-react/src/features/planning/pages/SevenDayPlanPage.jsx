@@ -387,7 +387,9 @@ export function SevenDayPlanPage() {
                                 ? "#34a853"
                                 : status === "CONDITIONAL"
                                   ? "#eab308"
-                                  : "#dc2626";
+                                  : status === "IDLE"
+                                    ? "#e2e8f0"
+                                    : "#dc2626";
                             const lowerReason = reason.toLowerCase();
                             const symbol =
                               lowerReason.includes("rain") || lowerReason.includes("monsoon")
@@ -400,7 +402,9 @@ export function SevenDayPlanPage() {
                                       ? "✓"
                                       : status === "CONDITIONAL"
                                         ? "!"
-                                        : "✕";
+                                        : status === "IDLE"
+                                          ? "—"
+                                          : "✕";
                             return (
                               <td key={day} style={{ textAlign: "center" }}>
                                 <div

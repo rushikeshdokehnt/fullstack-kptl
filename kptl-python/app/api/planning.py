@@ -144,6 +144,9 @@ def generate_rough_plan(req: RoughPlanRequest) -> RoughPlanResponse:
             end_num = (b_idx + 1) * batch_size
             label = f"T{start_num:03d}–{end_num:03d}"
         blocked_in_batch = sum(1 for t in batch_towers if t.towerId in blocked_ids)
+        eligible_in_batch = max(0, len(batch_towers) - blocked_in_batch)
+        days_needed = math.ceil(eligible_in_batch / max(0.5, avg_prod)) if eligible_in_batch > 0 else 0
+        scheduled_days = 0
 
         try:
             start_dt = date.fromisoformat(str(req.workStartDate)[:10]) if req.workStartDate else date.today()
@@ -163,12 +166,9 @@ def generate_rough_plan(req: RoughPlanRequest) -> RoughPlanResponse:
             heavy_weather = fc is not None and (rain_mm >= 20.0 or wind_kmh >= 45.0)
             warn_weather = fc is not None and (rain_mm >= 5.0 or wind_kmh >= 30.0)
 
-            if batch_towers and (
-                blocked_in_batch == len(batch_towers)
-                or blocked_in_batch > len(batch_towers) / 2
-            ):
+            if eligible_in_batch == 0:
                 days_map[day] = "BLOCKED"
-                reasons_map[day] = f"{blocked_in_batch}/{len(batch_towers)} towers blocked (ROW / Access / Material / Prerequisite)"
+                reasons_map[day] = "Not ready: all towers in batch blocked by hard rules (not sent to plan)"
             elif heavy_weather:
                 days_map[day] = "BLOCKED"
                 w_parts = []
@@ -177,11 +177,15 @@ def generate_rough_plan(req: RoughPlanRequest) -> RoughPlanResponse:
                 if wind_kmh >= 45.0:
                     w_parts.append(f"High wind forecast ({wind_kmh:.0f} km/h)")
                 reasons_map[day] = "; ".join(w_parts)
+            elif scheduled_days >= days_needed:
+                days_map[day] = "IDLE"
+                reasons_map[day] = f"Work finishes in {days_needed} working day(s); no work needed on {day}"
             elif blocked_in_batch > 0 or warn_weather or is_monsoon or is_peak_summer:
+                scheduled_days += 1
                 days_map[day] = "CONDITIONAL"
-                parts = []
+                parts = [f"Working Day {scheduled_days}/{days_needed}"]
                 if blocked_in_batch > 0:
-                    parts.append(f"{blocked_in_batch} tower(s) blocked")
+                    parts.append(f"{blocked_in_batch} tower(s) excluded")
                 if warn_weather:
                     if rain_mm >= 5.0:
                         parts.append(f"Rain forecast ({rain_mm:.1f} mm)")
@@ -193,11 +197,12 @@ def generate_rough_plan(req: RoughPlanRequest) -> RoughPlanResponse:
                     parts.append("India Peak Summer heatwave (May)")
                 reasons_map[day] = "; ".join(parts)
             else:
+                scheduled_days += 1
                 days_map[day] = "SUITABLE"
                 if fc is not None:
-                    reasons_map[day] = f"Clear forecast (Rain: {rain_mm:.1f} mm, Wind: {wind_kmh:.0f} km/h) & all towers eligible"
+                    reasons_map[day] = f"Working Day {scheduled_days}/{days_needed} • Clear forecast (Rain: {rain_mm:.1f} mm, Wind: {wind_kmh:.0f} km/h)"
                 else:
-                    reasons_map[day] = "Clear weather & all towers in batch eligible"
+                    reasons_map[day] = f"Working Day {scheduled_days}/{days_needed} • Clear weather & eligible"
 
         suitability_matrix.append(SuitabilityRow(rangeLabel=label, days=days_map, reasons=reasons_map))
 

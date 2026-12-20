@@ -55,4 +55,7 @@ export const ENDPOINTS = {
     BASE: "/weekly-board",
     PROGRESS: "/weekly-board/progress",
   },
+  EXCEL_IMPORT: {
+    BASELINE: "/excel-import/baseline",
+  },
 };

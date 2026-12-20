@@ -23,6 +23,7 @@ import com.kptl.enums.GangStatus;
 import com.kptl.exception.ResourceNotFoundException;
 import com.kptl.python.client.PythonPlanningClient;
 import com.kptl.repository.GangDetailsRepository;
+import com.kptl.repository.GangSkillRepository;
 import com.kptl.repository.ProjectMasterRepository;
 import com.kptl.repository.ProjectRulesRepository;
 import com.kptl.repository.ProjectVendorRepository;
@@ -30,7 +31,6 @@ import com.kptl.repository.TowerMasterRepository;
 import com.kptl.response.dto.ApiResponseDto;
 import com.kptl.service.PythonApiService;
 
-import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -42,7 +42,7 @@ public class PythonApiServiceImpl implements PythonApiService {
     private final ProjectRulesRepository projectRulesRepository;
     private final ProjectVendorRepository projectVendorRepository;
     private final GangDetailsRepository gangDetailsRepository;
-    private final EntityManager entityManager;
+    private final GangSkillRepository gangSkillRepository;
     private final TowerMasterRepository towerMasterRepository;
 
     @Override
@@ -79,11 +79,11 @@ public class PythonApiServiceImpl implements PythonApiService {
                     m.put("gangName", g.getGangName());
                     m.put("gangSize", g.getGangSize());
                     String targetSkill = activityType != null ? activityType.toUpperCase() : "FOUNDATION";
-                    List<GangSkill> skills = entityManager.createQuery(
-                            "SELECT gs FROM GangSkill gs WHERE gs.gangDetails.gangId = :gangId AND gs.deletedDate IS NULL",
-                            GangSkill.class)
-                            .setParameter("gangId", g.getGangId())
-                            .getResultList();
+                    List<GangSkill> skills = gangSkillRepository.findAll().stream()
+                            .filter(gs -> gs.getDeletedDate() == null
+                                    && gs.getGangDetails() != null
+                                    && g.getGangId().equals(gs.getGangDetails().getGangId()))
+                            .toList();
                     String resolvedSkill = skills.stream()
                             .map(gs -> gs.getActivityTypeMaster() != null
                                     ? gs.getActivityTypeMaster().getActivityType().toUpperCase() : "")
