@@ -2,7 +2,6 @@ package com.kptl.entity;
 
 
 import java.time.Instant;
-import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.EntityListeners;
@@ -37,12 +36,12 @@ public abstract class Auditable {
 
     @CreatedBy
     @Column(name = "created_by", updatable = false)
-    private UUID createdBy;
+    private Long createdBy;
 
     @LastModifiedBy
     @Column(name = "updated_by")
-    private UUID updatedBy;
+    private Long updatedBy;
 
     @Column(name = "deleted_by")
-    private UUID deletedBy;
+    private Long deletedBy;
 }

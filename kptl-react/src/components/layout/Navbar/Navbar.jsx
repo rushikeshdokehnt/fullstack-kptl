@@ -44,7 +44,13 @@ export function Navbar({ onOpenSidebar }) {
           Local API Connected
         </span>
 
-        <button type="button" className="navbar__icon-btn" title="AI Assistant" aria-label="AI Assistant">
+        <button
+          type="button"
+          className="navbar__icon-btn"
+          title="AI Assistant"
+          aria-label="AI Assistant"
+          onClick={() => window.dispatchEvent(new CustomEvent("open-ai-chat"))}
+        >
           <img src={aiIcon} alt="AI" className="navbar__icon-img" />
         </button>
 

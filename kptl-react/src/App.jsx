@@ -11,6 +11,7 @@ import { RuleEnginePage } from "./features/rules/pages/RuleEnginePage";
 import { SevenDayPlanPage } from "./features/planning/pages/SevenDayPlanPage";
 import { WeeklyBoardPage } from "./features/planning/pages/WeeklyBoardPage";
 import { BaselineImportPage } from "./features/planning/pages/BaselineImportPage";
+import { ChatWidget } from "./components/common/ChatWidget/ChatWidget";
 import { TowerMapDashboardPage } from "./features/dashboard/pages/TowerMapDashboardPage";
 import { ReadinessPage } from "./features/readiness/pages/ReadinessPage";
 import { ApToApStringingPage } from "./features/stringing/pages/ApToApStringingPage";
@@ -151,6 +152,7 @@ export function App() {
         />
         <Route path="*" element={<Navigate to="/project-manage" replace />} />
       </Routes>
+      <ChatWidget />
     </MainLayout>
   );
 }

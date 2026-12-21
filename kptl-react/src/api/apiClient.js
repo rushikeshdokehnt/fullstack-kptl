@@ -57,5 +57,11 @@ export const apiClient = {
       method: "PUT",
       body: JSON.stringify(body),
     }),
+  patch: (path, body, options) =>
+    request(path, {
+      ...options,
+      method: "PATCH",
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    }),
   delete: (path, options) => request(path, { ...options, method: "DELETE" }),
 };

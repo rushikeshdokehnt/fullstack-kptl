@@ -58,4 +58,12 @@ export const ENDPOINTS = {
   EXCEL_IMPORT: {
     BASELINE: "/excel-import/baseline",
   },
+  CHAT: {
+    STREAM: "/chat/stream",
+    SESSIONS: "/chat/sessions",
+    SESSION_MESSAGES: (id) => `/chat/sessions/${id}/messages`,
+    SESSION_RENAME: (id) => `/chat/sessions/${id}/rename`,
+    SESSION_PIN: (id) => `/chat/sessions/${id}/pin`,
+    SESSION_DELETE: (id) => `/chat/sessions/${id}`,
+  },
 };
