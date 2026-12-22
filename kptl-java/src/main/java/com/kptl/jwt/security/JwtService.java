@@ -67,12 +67,9 @@ public class JwtService {
 
                 .setIssuedAt(new Date())
 
-//                .setExpiration(
-//                        new Date(
-//                                System.currentTimeMillis()
-//                                        + 1000 * 60 * 60* 24
-//                        )
-//                )
+
+                .setIssuedAt(new Date())
+                .setExpiration(new Date(System.currentTimeMillis() + expiration))
 
                 .signWith(
                         getSignKey(),

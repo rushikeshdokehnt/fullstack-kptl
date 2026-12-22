@@ -1,23 +1,27 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { MainLayout } from "./components/layout/MainLayout";
 import { PermissionGate } from "./components/common/PermissionGate/PermissionGate";
 import { useAuth } from "./context/AuthContext";
 import { LoginPage } from "./features/auth/pages/LoginPage";
-import { ProjectManagePage } from "./features/projects/pages/ProjectManagePage";
-import { RoleManagementPage } from "./features/roles/pages/RoleManagementPage";
-import { VendorManagePage } from "./features/vendors/pages/VendorManagePage";
-import { GangManagePage } from "./features/gangs/pages/GangManagePage";
-import { RuleEnginePage } from "./features/rules/pages/RuleEnginePage";
-import { SevenDayPlanPage } from "./features/planning/pages/SevenDayPlanPage";
-import { WeeklyBoardPage } from "./features/planning/pages/WeeklyBoardPage";
-import { BaselineImportPage } from "./features/planning/pages/BaselineImportPage";
-import { ChatWidget } from "./components/common/ChatWidget/ChatWidget";
-import { TowerMapDashboardPage } from "./features/dashboard/pages/TowerMapDashboardPage";
-import { ReadinessPage } from "./features/readiness/pages/ReadinessPage";
-import { ApToApStringingPage } from "./features/stringing/pages/ApToApStringingPage";
-import { SectionManagePage } from "./features/sections/pages/SectionManagePage";
-import { TowerManagePage } from "./features/towers/pages/TowerManagePage";
-import TowerStockPage from "./features/towers/pages/TowerStockPage";
+
+const lazyNamed = (loader, name) => lazy(() => loader().then((m) => ({ default: m[name] })));
+
+const ProjectManagePage = lazyNamed(() => import("./features/projects/pages/ProjectManagePage"), "ProjectManagePage");
+const RoleManagementPage = lazyNamed(() => import("./features/roles/pages/RoleManagementPage"), "RoleManagementPage");
+const VendorManagePage = lazyNamed(() => import("./features/vendors/pages/VendorManagePage"), "VendorManagePage");
+const GangManagePage = lazyNamed(() => import("./features/gangs/pages/GangManagePage"), "GangManagePage");
+const RuleEnginePage = lazyNamed(() => import("./features/rules/pages/RuleEnginePage"), "RuleEnginePage");
+const SevenDayPlanPage = lazyNamed(() => import("./features/planning/pages/SevenDayPlanPage"), "SevenDayPlanPage");
+const WeeklyBoardPage = lazyNamed(() => import("./features/planning/pages/WeeklyBoardPage"), "WeeklyBoardPage");
+const BaselineImportPage = lazyNamed(() => import("./features/planning/pages/BaselineImportPage"), "BaselineImportPage");
+const ChatWidget = lazyNamed(() => import("./components/common/ChatWidget/ChatWidget"), "ChatWidget");
+const TowerMapDashboardPage = lazyNamed(() => import("./features/dashboard/pages/TowerMapDashboardPage"), "TowerMapDashboardPage");
+const ReadinessPage = lazyNamed(() => import("./features/readiness/pages/ReadinessPage"), "ReadinessPage");
+const ApToApStringingPage = lazyNamed(() => import("./features/stringing/pages/ApToApStringingPage"), "ApToApStringingPage");
+const SectionManagePage = lazyNamed(() => import("./features/sections/pages/SectionManagePage"), "SectionManagePage");
+const TowerManagePage = lazyNamed(() => import("./features/towers/pages/TowerManagePage"), "TowerManagePage");
+const TowerStockPage = lazy(() => import("./features/towers/pages/TowerStockPage"));
 
 export function App() {
   const { isAuthenticated } = useAuth();
@@ -36,7 +40,8 @@ export function App() {
 
   return (
     <MainLayout activePage={activePage} onSelectPage={handleSelectPage}>
-      <Routes>
+      <Suspense fallback={<div style={{ padding: "24px", color: "#64748b" }}>Loading...</div>}>
+        <Routes>
         <Route path="/" element={<Navigate to="/project-manage" replace />} />
         <Route
           path="/project-manage"
@@ -153,6 +158,7 @@ export function App() {
         <Route path="*" element={<Navigate to="/project-manage" replace />} />
       </Routes>
       <ChatWidget />
+      </Suspense>
     </MainLayout>
   );
 }

@@ -25,6 +25,7 @@ export function LoginPage() {
           if (token) {
             login({
               token,
+              refreshToken: res?.data?.refreshToken,
               firstName: res?.data?.firstName || email,
             });
           }

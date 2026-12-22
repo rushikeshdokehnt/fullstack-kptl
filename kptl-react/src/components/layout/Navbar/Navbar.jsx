@@ -1,3 +1,4 @@
+import { useState } from "react";
 import aiIcon from "../../../assets/icons/AIIcon.png";
 import notificationBell from "../../../assets/icons/NotificationBell.png";
 import { useAuth } from "../../../context/AuthContext";
@@ -6,6 +7,7 @@ import "./Navbar.css";
 
 export function Navbar({ onOpenSidebar }) {
   const { user, logout } = useAuth();
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const { data: projectDropdownRes } = useProjectDropdown();
   const projects = projectDropdownRes?.data || [];
 
@@ -69,7 +71,7 @@ export function Navbar({ onOpenSidebar }) {
           <button
             type="button"
             className="navbar__icon-btn"
-            onClick={logout}
+            onClick={() => setShowLogoutConfirm(true)}
             title="Logout"
             aria-label="Logout"
           >
@@ -77,6 +79,30 @@ export function Navbar({ onOpenSidebar }) {
           </button>
         </div>
       </div>
+
+      {showLogoutConfirm && (
+        <div className="navbar__logout-backdrop" onClick={() => setShowLogoutConfirm(false)}>
+          <div className="navbar__logout-modal" onClick={(e) => e.stopPropagation()}>
+            <h3 className="navbar__logout-title">Are you sure you want to logout?</h3>
+            <p className="navbar__logout-quote">“Wishing you a happy and productive day ahead!”</p>
+            <div className="navbar__logout-actions">
+              <button type="button" className="navbar__logout-cancel" onClick={() => setShowLogoutConfirm(false)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="navbar__logout-confirm"
+                onClick={() => {
+                  setShowLogoutConfirm(false);
+                  logout();
+                }}
+              >
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

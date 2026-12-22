@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.kptl.request.dto.LoginRequest;
+import com.kptl.request.dto.RefreshTokenRequest;
 import com.kptl.request.dto.RegisterRequestDto;
 import com.kptl.response.dto.ApiResponseDto;
 import com.kptl.service.AuthService;
@@ -37,5 +38,15 @@ public class AuthController {
 	public ResponseEntity<ApiResponseDto> login(@RequestBody LoginRequest loginRequest){
 		log.info("Request to login user");
 		return authService.login(loginRequest);
+	}
+
+	@PostMapping("/refresh")
+	public ResponseEntity<ApiResponseDto> refreshToken(@RequestBody RefreshTokenRequest request) {
+		return authService.refreshToken(request);
+	}
+
+	@PostMapping("/logout")
+	public ResponseEntity<ApiResponseDto> logout(@RequestBody(required = false) RefreshTokenRequest request) {
+		return authService.logout(request);
 	}
 }

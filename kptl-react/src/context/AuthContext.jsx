@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { tokenStorage } from "../api/apiClient";
+import { env } from "../config/env";
 
 const AuthContext = createContext(null);
 
@@ -9,8 +10,11 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => tokenStorage.get());
   const [userName, setUserName] = useState(() => localStorage.getItem(USER_KEY) || "User");
 
-  const login = useCallback(({ token: newToken, firstName }) => {
+  const login = useCallback(({ token: newToken, refreshToken, firstName }) => {
     tokenStorage.set(newToken);
+    if (refreshToken) {
+      tokenStorage.setRefresh(refreshToken);
+    }
     setToken(newToken);
     if (firstName) {
       localStorage.setItem(USER_KEY, firstName);
@@ -19,6 +23,15 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
+    const refreshToken = tokenStorage.getRefresh();
+    if (refreshToken) {
+      fetch(`${env.API_BASE_URL}/auth/logout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken }),
+        keepalive: true,
+      }).catch(() => {});
+    }
     tokenStorage.clear();
     localStorage.removeItem(USER_KEY);
     setToken(null);
